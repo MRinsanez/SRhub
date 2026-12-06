@@ -29,7 +29,7 @@ for _, v in ipairs(Lighting:GetChildren()) do
 end
 
 -- ============================================================
--- LÓGICA DO ESP (KILLER & VIDA) - CORRIGIDA
+-- LÓGICA DO ESP (KILLER & VIDA)
 -- ============================================================
 local function char_height(char)
     local minY, maxY
@@ -124,7 +124,6 @@ task.spawn(function()
             if is_killer_by_team(p) then
                 is_k = true
             elseif list[p] and max_height > 0 then
-                -- Se for o mais alto do mapa, é o Killer
                 if list[p] >= max_height and list[p] > 5 then 
                     is_k = true 
                 end
@@ -515,4 +514,11 @@ end)
 UserInputService.InputChanged:Connect(function(input)
     if isDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
         local mouseX = input.Position.X
-        local startX
+        local startX = sliderBg.AbsolutePosition.X
+        local width = sliderBg.AbsoluteSize.X
+        local ratio = math.clamp((mouseX - startX) / width, 0, 1)
+        updateSpeed(16 + (ratio * 84))
+    end
+end)
+
+UserInputService.InputEnded
