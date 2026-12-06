@@ -4,14 +4,9 @@ local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local LocalPlayer = Players.LocalPlayer
 
-_G.SRhub_ESP_Player = false
-_G.SRhub_ESP_Gen = false
-_G.SRhub_ESP_Item = false
-_G.SRhub_Fullbright = false
-_G.SRhub_AutoGen = false
-_G.SRhub_AutoCollect = false
-_G.SRhub_Speed_Enabled = false
-_G.SRhub_Speed_Mult = 0.15
+_G.SRhub_ESP_Player = false; _G.SRhub_ESP_Gen = false; _G.SRhub_ESP_Item = false
+_G.SRhub_Fullbright = false; _G.SRhub_AutoGen = false; _G.SRhub_AutoCollect = false
+_G.SRhub_Speed_Enabled = false; _G.SRhub_Speed_Mult = 0.15
 
 local gen_hls, item_hls, player_data = {}, {}, {}
 local orig_light = { Brightness = Lighting.Brightness, ClockTime = Lighting.ClockTime, FogEnd = Lighting.FogEnd, GlobalShadows = Lighting.GlobalShadows, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
@@ -21,7 +16,6 @@ for _, v in ipairs(Lighting:GetChildren()) do
     elseif v:IsA("BlurEffect") or v:IsA("ColorCorrectionEffect") or v:IsA("BloomEffect") or v:IsA("SunRaysEffect") then orig_fx[v] = v.Enabled end
 end
 
--- SPEED
 RunService.RenderStepped:Connect(function()
     if not _G.SRhub_Speed_Enabled then return end
     local char = LocalPlayer.Character
@@ -33,7 +27,6 @@ RunService.RenderStepped:Connect(function()
     end
 end)
 
--- ESP
 local function is_killer(plr)
     local t = plr.Team and plr.Team.Name:lower() or ""
     return (t:find("killer") or t:find("katil") or t:find("assassino")) and true or false
