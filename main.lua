@@ -1,12 +1,12 @@
 -- language: Lua, file: main.lua, target: Roblox (Bite By Night)
--- SRhub | Painel Completo + ESP + Auto Gen [Touch] + ESP de Itens
+-- SRhub | Painel Completo + ESP + Auto Gen + Speed/Noclip
+-- ATALHOS: 1=AutoGen, 2=PlayerESP, 3=GenESP, 4=ItemsESP, 5=Fullbright, 6=AutoColetar, 7=Noclip
 -- END = Esconder/Mostrar | DELETE = Parar tudo
 
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
-local VirtualUser = game:GetService("VirtualUser")
 local LocalPlayer = Players.LocalPlayer
 
 local C = {
@@ -18,7 +18,7 @@ local C = {
 
 SRhub = SRhub or {}
 SRhub.esp_enabled = false; SRhub.gen_enabled = false; SRhub.light_enabled = false; SRhub.wire_enabled = false
-SRhub.items_enabled = false -- Novo estado
+SRhub.items_enabled = false; SRhub.collect_enabled = false; SRhub.noclip_enabled = false
 SRhub.is_visible = true; SRhub.player_data = {}; SRhub.gen_highlights = {}; SRhub.item_highlights = {}; SRhub._esp_conn = nil
 
 local orig_light = { Brightness = Lighting.Brightness, ClockTime = Lighting.ClockTime, FogEnd = Lighting.FogEnd, GlobalShadows = Lighting.GlobalShadows, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
@@ -28,9 +28,6 @@ for _, v in ipairs(Lighting:GetChildren()) do
     elseif v:IsA("BlurEffect") or v:IsA("ColorCorrectionEffect") or v:IsA("BloomEffect") or v:IsA("SunRaysEffect") then orig_fx[v] = v.Enabled end
 end
 
--- ============================================================
--- LÓGICA DO ESP (KILLER & PLAYER)
--- ============================================================
 local function char_height(char)
     local minY, maxY
     for _, p in ipairs(char:GetChildren()) do
@@ -52,17 +49,48 @@ end
 
 local function is_killer_by_team(plr)
     local t = plr.Team and plr.Team.Name:lower() or ""
-    return (t:find("killer") or t:find("katil")) and true or false
+    return (t:find("killer") or t:find("katil") or t:find("assassino")) and true or false
 end
 
 local function apply_esp(plr)
     if plr == LocalPlayer then return end
     local function attach(char)
         local old = char:FindFirstChild("SRhub_ESP"); if old then old:Destroy() end
-        local h = Instance.new("Highlight"); h.Name = "SRhub_ESP"; h.Adornee = char; h.FillTransparency = 0.4; h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop; h.Parent = char
-        SRhub.player_data[plr] = { h = h, killer = is_killer_by_team(plr) }
+        local oldGui = char:FindFirstChild("SRhub_HealthGui"); if oldGui then oldGui:Destroy() end
+        
+        local h = Instance.new("Highlight"); 
+        h.Name = "SRhub_ESP"; h.Adornee = char; h.FillTransparency = 0.4; h.OutlineTransparency = 0.1
+        h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop; h.Parent = char
+        
+        local bGui = Instance.new("BillboardGui")
+        bGui.Name = "SRhub_HealthGui"
+        bGui.Adornee = char:WaitForChild("Head", 5) or char
+        bGui.Size = UDim2.new(0, 50, 0, 10)
+        bGui.StudsOffset = Vector3.new(0, 2.2, 0)
+        bGui.AlwaysOnTop = true
+        bGui.MaxDistance = 2000
+        bGui.Parent = char
+
+        local bgFrame = Instance.new("Frame")
+        bgFrame.Size = UDim2.new(1, 0, 1, 0)
+        bgFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+        bgFrame.BackgroundTransparency = 0.3
+        bgFrame.BorderSizePixel = 0
+        bgFrame.Parent = bGui
+        Instance.new("UICorner", bgFrame).CornerRadius = UDim.new(0, 4)
+
+        local barFill = Instance.new("Frame")
+        barFill.Size = UDim2.new(1, 0, 1, 0)
+        barFill.BackgroundColor3 = C.green
+        barFill.BorderSizePixel = 0
+        barFill.Parent = bgFrame
+        Instance.new("UICorner", barFill).CornerRadius = UDim.new(0, 4)
+
+        SRhub.player_data[plr] = { h = h, bGui = bGui, barFill = barFill, killer = is_killer_by_team(plr) }
         local c = SRhub.player_data[plr].killer and C.red or C.green
-        h.FillColor = c; h.OutlineColor = c; h.Enabled = SRhub.esp_enabled
+        h.FillColor = c; h.OutlineColor = c
+        h.Enabled = SRhub.esp_enabled
+        bGui.Enabled = SRhub.esp_enabled
     end
     if plr.Character then task.spawn(attach, plr.Character) end
     plr.CharacterAdded:Connect(attach)
@@ -70,61 +98,93 @@ end
 
 task.spawn(function()
     while true do
-        task.wait(0.2); if not SRhub.esp_enabled then continue end
+        task.wait(0.1)
+        if not SRhub.esp_enabled then continue end
+        
         local heights, list = {}, {}
         for _, p in ipairs(Players:GetPlayers()) do
-            if p.Character then local h = char_height(p.Character); if h then table.insert(heights, h); list[p] = h end end
-        end
-        local med = median(heights)
-        if med and #heights >= 2 then
-            for p, h in pairs(list) do
-                if p ~= LocalPlayer and SRhub.player_data[p] then
-                    local is_k = is_killer_by_team(p) or h > (med * 1.8)
-                    if SRhub.player_data[p].killer ~= is_k then
-                        SRhub.player_data[p].killer = is_k; local c = is_k and C.red or C.green
-                        if SRhub.player_data[p].h then SRhub.player_data[p].h.FillColor = c; SRhub.player_data[p].h.OutlineColor = c end
+            if p.Character and p ~= LocalPlayer then 
+                local hum = p.Character:FindFirstChildOfClass("Humanoid")
+                if hum then
+                    local d = SRhub.player_data[p]
+                    if d and d.barFill then
+                        local ratio = math.clamp(hum.Health / hum.MaxHealth, 0, 1)
+                        d.barFill.Size = UDim2.new(ratio, 0, 1, 0)
+                        if ratio > 0.5 then d.barFill.BackgroundColor3 = C.green
+                        elseif ratio > 0.25 then d.barFill.BackgroundColor3 = Color3.fromRGB(255, 200, 50)
+                        else d.barFill.BackgroundColor3 = C.red end
                     end
+                    local h = char_height(p.Character)
+                    if h then table.insert(heights, h); list[p] = h end
+                end
+            end
+        end
+
+        local med = median(heights)
+        
+        for p in pairs(SRhub.player_data) do
+            local is_k = false
+            if is_killer_by_team(p) then
+                is_k = true
+            elseif med and #heights >= 2 and list[p] then
+                if list[p] > (med * 1.8) then is_k = true end
+            end
+            
+            if SRhub.player_data[p].killer ~= is_k then
+                SRhub.player_data[p].killer = is_k
+                local c = is_k and C.red or C.green
+                if SRhub.player_data[p].h then 
+                    SRhub.player_data[p].h.FillColor = c
+                    SRhub.player_data[p].h.OutlineColor = c 
                 end
             end
         end
     end
 end)
 
--- ============================================================
--- GERADORES, ITENS E LUZ
--- ============================================================
 local function check_gen(v)
     if not v:IsA("Model") then return end
     if v:FindFirstAncestor("Server") then return end
     local n = v.Name:lower()
-    if n:find("generator") and not (v.Parent:IsA("Model") and v.Parent.Name:lower():find("generator")) then
-        local h = Instance.new("Highlight"); h.Name = "SRhub_GenESP"; h.Adornee = v
-        h.FillColor = Color3.fromRGB(255, 255, 0); h.OutlineColor = Color3.fromRGB(255, 255, 0); h.FillTransparency = 0.5; h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop; h.Enabled = SRhub.gen_enabled; h.Parent = v
-        table.insert(SRhub.gen_highlights, h)
+    if n:find("generator") or n:find("gerador") then
+        if v.ClassName == "Script" or v.ClassName == "Folder" then return end
+        local jaTem = false
+        for _, h in ipairs(SRhub.gen_highlights) do
+            if h.Adornee == v then jaTem = true; break end
+        end
+        if not jaTem then
+            local h = Instance.new("Highlight"); 
+            h.Name = "SRhub_GenESP"; h.Adornee = v
+            h.FillColor = Color3.fromRGB(255, 255, 0); h.OutlineColor = Color3.fromRGB(255, 255, 0)
+            h.FillTransparency = 0.5; h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+            h.Enabled = SRhub.gen_enabled; h.Parent = v
+            table.insert(SRhub.gen_highlights, h)
+        end
     end
 end
 
 local function check_items(v)
-    if not v:IsA("Model") and not v:IsA("Part") then return end
+    if not (v:IsA("Tool") or v:IsA("Model")) then return end
     if v:FindFirstAncestor("Server") then return end
     local n = v.Name:lower()
-    -- Procura por fusíveis, disjuntores, chaves (inglês e português)
-    if n:find("fuse") or n:find("fusivel") or n:find("fusível") or n:find("breaker") or n:find("disjuntor") then
-        local h = Instance.new("Highlight"); h.Name = "SRhub_ItemESP"; h.Adornee = v
-        h.FillColor = C.cyan; h.OutlineColor = C.cyan; h.FillTransparency = 0.3; h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop; h.Enabled = SRhub.items_enabled; h.Parent = v
-        table.insert(SRhub.item_highlights, h)
+    local is_item = n:find("fuse") or n:find("breaker") or n:find("fusivel") or n:find("disjuntor") or n:find("battery") or n:find("bateria") or n:find("item")
+    if n:find("weapon") or n:find("medkit") or n:find("flashlight") or n:find("lanterna") or n:find("generator") or n:find("gerador") then is_item = false end
+    if is_item then
+        local jaTem = false
+        for _, h in ipairs(SRhub.item_highlights) do
+            if h.Adornee == v then jaTem = true; break end
+        end
+        if not jaTem then
+            local h = Instance.new("Highlight")
+            h.Name = "SRhub_ItemESP"; h.Adornee = v; h.FillColor = C.cyan; h.OutlineColor = C.cyan
+            h.FillTransparency = 0.3; h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop; h.Enabled = SRhub.items_enabled; h.Parent = v
+            table.insert(SRhub.item_highlights, h)
+        end
     end
 end
 
-for _, v in ipairs(workspace:GetDescendants()) do 
-    check_gen(v) 
-    check_items(v)
-end
-workspace.DescendantAdded:Connect(function(v) 
-    task.wait(0.2) 
-    check_gen(v) 
-    check_items(v)
-end)
+for _, v in ipairs(workspace:GetDescendants()) do check_gen(v); check_items(v) end
+workspace.DescendantAdded:Connect(function(v) task.wait(0.2) check_gen(v); check_items(v) end)
 
 local function toggle_gens(on) for _, h in ipairs(SRhub.gen_highlights) do if h.Parent then h.Enabled = on end end end
 local function toggle_items(on) for _, h in ipairs(SRhub.item_highlights) do if h.Parent then h.Enabled = on end end end
@@ -140,13 +200,103 @@ local function restore_light()
     for v, val in pairs(orig_fx) do if v.Parent then if v:IsA("Atmosphere") then v.Density = val else v.Enabled = val end end end
 end
 
--- ============================================================
--- INTERFACE SRHUB
--- ============================================================
+local function start_auto_gen()
+    task.spawn(function()
+        while SRhub.wire_enabled do
+            local char = LocalPlayer.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            
+            if hrp then
+                local gens = {}
+                for _, h in ipairs(SRhub.gen_highlights) do
+                    if h.Parent and h.Adornee and h.Adornee:IsA("Model") then 
+                        table.insert(gens, h.Adornee) 
+                    end
+                end
+                
+                if #gens > 0 then
+                    for _, gen in ipairs(gens) do
+                        if not SRhub.wire_enabled then break end
+                        
+                        local genPos = gen:GetPivot().Position
+                        if gen.PrimaryPart then genPos = gen.PrimaryPart.Position end
+                        
+                        pcall(function() hrp.CFrame = CFrame.new(genPos) end)
+                        task.wait(0.5)
+                        
+                        for _, d in ipairs(gen:GetDescendants()) do
+                            if d:IsA("ProximityPrompt") then
+                                pcall(function()
+                                    d:InputHoldBegin()
+                                    task.wait(d.HoldDuration + 0.5)
+                                    d:InputHoldEnd()
+                                end)
+                            elseif d:IsA("ClickDetector") then
+                                pcall(function() fireclickdetector(d) end)
+                            end
+                        end
+                        task.wait(0.5)
+                    end
+                end
+            end
+            task.wait(1)
+        end
+    end)
+end
+
+local function start_auto_collect()
+    task.spawn(function()
+        while SRhub.collect_enabled do
+            local char = LocalPlayer.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            
+            if hrp then
+                local closestItem = nil
+                local closestDist = math.huge
+                
+                for _, h in ipairs(SRhub.item_highlights) do
+                    if h.Parent and h.Adornee then
+                        local itemPos = h.Adornee:GetPivot().Position
+                        local dist = (hrp.Position - itemPos).Magnitude
+                        if dist < closestDist then
+                            closestDist = dist
+                            closestItem = h.Adornee
+                        end
+                    end
+                end
+                
+                if closestItem then
+                    local itemPos = closestItem:GetPivot().Position
+                    pcall(function() hrp.CFrame = CFrame.new(itemPos) end)
+                    task.wait(0.5)
+                    
+                    for _, d in ipairs(closestItem:GetDescendants()) do
+                        if d:IsA("ProximityPrompt") then
+                            pcall(function()
+                                d:InputHoldBegin()
+                                task.wait(d.HoldDuration + 0.5)
+                                d:InputHoldEnd()
+                            end)
+                        elseif d:IsA("ClickDetector") then
+                            pcall(function() fireclickdetector(d) end)
+                        elseif d:IsA("Tool") then
+                            pcall(function() 
+                                d.Parent = char
+                                hrp.CFrame = hrp.CFrame
+                            end)
+                        end
+                    end
+                end
+            end
+            task.wait(0.5)
+        end
+    end)
+end
+
 local gui = Instance.new("ScreenGui"); gui.Name = "SRhub_Panel"; gui.ResetOnSpawn = false; gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling; gui.DisplayOrder = 999
 gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
-local main = Instance.new("Frame"); main.Size = UDim2.new(0, 340, 0, 600); main.Position = UDim2.new(0.5, -170, 0.5, -300); main.BackgroundColor3 = C.bg; main.BackgroundTransparency = 0.03; main.BorderSizePixel = 0; main.Active = true; main.Draggable = true; main.Parent = gui
+local main = Instance.new("Frame"); main.Size = UDim2.new(0, 340, 0, 720); main.Position = UDim2.new(0.5, -170, 0.5, -360); main.BackgroundColor3 = C.bg; main.BackgroundTransparency = 0.03; main.BorderSizePixel = 0; main.Active = true; main.Draggable = true; main.Parent = gui
 local mainCorner = Instance.new("UICorner"); mainCorner.CornerRadius = UDim.new(0, 16); mainCorner.Parent = main
 local mainStroke = Instance.new("UIStroke"); mainStroke.Color = C.purple; mainStroke.Thickness = 1.2; mainStroke.Transparency = 0.45; mainStroke.Parent = main
 
@@ -208,7 +358,10 @@ local espBtn, set_esp_visual = create_button(content, "Player ESP (Killer)", C.p
         for _, plr in ipairs(Players:GetPlayers()) do apply_esp(plr) end
         if not SRhub._esp_conn then SRhub._esp_conn = Players.PlayerAdded:Connect(function(p) if SRhub.esp_enabled then apply_esp(p) end end) end
     else
-        for _, d in pairs(SRhub.player_data) do if d.h then d.h.Enabled = false end end
+        for _, d in pairs(SRhub.player_data) do 
+            if d.h then d.h.Enabled = false end 
+            if d.bGui then d.bGui.Enabled = false end
+        end
     end
     return SRhub.esp_enabled
 end)
@@ -217,9 +370,13 @@ local genBtn, set_gen_visual = create_button(content, "Generator ESP", Color3.fr
     SRhub.gen_enabled = not SRhub.gen_enabled; toggle_gens(SRhub.gen_enabled); return SRhub.gen_enabled
 end)
 
--- NOVO BOTÃO: ESP DE FUSÍVEIS E DISJUNTORES
 local itemBtn, set_item_visual = create_button(content, "Items ESP (Fuse/Breaker)", C.cyan, function()
-    SRhub.items_enabled = not SRhub.items_enabled; toggle_items(SRhub.items_enabled); return SRhub.items_enabled
+    SRhub.items_enabled = not SRhub.items_enabled
+    if SRhub.items_enabled then
+        for _, v in ipairs(workspace:GetDescendants()) do check_items(v) end
+    end
+    toggle_items(SRhub.items_enabled)
+    return SRhub.items_enabled
 end)
 
 local lightBtn, set_light_visual = create_button(content, "Fullbright", C.white, function()
@@ -229,59 +386,135 @@ end)
 
 local wireBtn, set_wire_visual = create_button(content, "Auto Gen [Touch]", C.green, function()
     SRhub.wire_enabled = not SRhub.wire_enabled
-    if SRhub.wire_enabled then
-        task.spawn(function()
-            local playerChar = LocalPlayer.Character
-            local hrp = playerChar and playerChar:FindFirstChild("HumanoidRootPart")
-            
-            while SRhub.wire_enabled do
-                if not hrp or not hrp.Parent then break end
-                
-                local gens = {}
-                for _, h in ipairs(SRhub.gen_highlights) do
-                    if h.Parent and h.Adornee then table.insert(gens, h.Adornee) end
-                end
-                
-                if #gens > 0 then
-                    for _, gen in ipairs(gens) do
-                        if not SRhub.wire_enabled then break end
-                        
-                        local genPos = gen:GetPivot().Position
-                        pcall(function() hrp.CFrame = CFrame.new(genPos) end)
-                        
-                        task.wait(0.5)
-                        
-                        for _, d in ipairs(gen:GetDescendants()) do
-                            if d:IsA("ProximityPrompt") then
-                                pcall(function()
-                                    d:InputHoldBegin()
-                                    task.wait(d.HoldDuration + 0.5)
-                                    d:InputHoldEnd()
-                                end)
-                            elseif d:IsA("ClickDetector") then
-                                pcall(function() fireclickdetector(d) end)
-                            end
-                        end
-                        task.wait(0.5)
-                    end
-                end
-                task.wait(1)
-            end
-        end)
-    end
+    if SRhub.wire_enabled then start_auto_gen() end
     return SRhub.wire_enabled
 end)
 
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
-    if input.KeyCode == Enum.KeyCode.End then SRhub.is_visible = not SRhub.is_visible; gui.Enabled = SRhub.is_visible
-    elseif input.KeyCode == Enum.KeyCode.Delete then
-        SRhub.esp_enabled = false; SRhub.gen_enabled = false; SRhub.light_enabled = false; SRhub.wire_enabled = false; SRhub.items_enabled = false
-        for _, d in pairs(SRhub.player_data) do if d.h then d.h:Destroy() end end
-        for _, h in ipairs(SRhub.gen_highlights) do if h then h:Destroy() end end
-        for _, h in ipairs(SRhub.item_highlights) do if h then h:Destroy() end end
-        restore_light(); if SRhub._esp_conn then SRhub._esp_conn:Disconnect(); SRhub._esp_conn = nil end
-        gui:Destroy(); print("[SRhub] PÂNICO ATIVADO.")
+local collectBtn, set_collect_visual = create_button(content, "Auto Coletar Itens", C.cyan, function()
+    SRhub.collect_enabled = not SRhub.collect_enabled
+    if SRhub.collect_enabled then start_auto_collect() end
+    return SRhub.collect_enabled
+end)
+
+local noclipBtn, set_noclip_visual = create_button(content, "Noclip (Atravessar)", Color3.fromRGB(200, 100, 255), function()
+    SRhub.noclip_enabled = not SRhub.noclip_enabled
+    if SRhub.noclip_enabled then
+        task.spawn(function()
+            while SRhub.noclip_enabled do
+                local char = LocalPlayer.Character
+                if char then
+                    for _, p in ipairs(char:GetDescendants()) do
+                        if p:IsA("BasePart") and p.CanCollide then
+                            p.CanCollide = false
+                        end
+                    end
+                end
+                task.wait(0.2)
+            end
+        end)
+    end
+    return SRhub.noclip_enabled
+end)
+
+local speedFrame = Instance.new("Frame")
+speedFrame.Size = UDim2.new(1, 0, 0, 50)
+speedFrame.BackgroundColor3 = C.surface
+speedFrame.BackgroundTransparency = 0.1
+speedFrame.BorderSizePixel = 0
+speedFrame.ZIndex = 3
+speedFrame.Parent = content
+Instance.new("UICorner", speedFrame).CornerRadius = UDim.new(0, 12)
+
+local speedLabel = Instance.new("TextLabel")
+speedLabel.Size = UDim2.new(1, -100, 1, 0)
+speedLabel.Position = UDim2.new(0, 18, 0, 0)
+speedLabel.BackgroundTransparency = 1
+speedLabel.Text = "Velocidade (16 - 100):"
+speedLabel.TextColor3 = C.text
+speedLabel.Font = Enum.Font.GothamBold
+speedLabel.TextSize = 14
+speedLabel.TextXAlignment = Enum.TextXAlignment.Left
+speedLabel.ZIndex = 4
+speedLabel.Parent = speedFrame
+
+local speedValLabel = Instance.new("TextLabel")
+speedValLabel.Size = UDim2.new(0, 40, 1, 0)
+speedValLabel.Position = UDim2.new(1, -50, 0, 0)
+speedValLabel.BackgroundTransparency = 1
+speedValLabel.Text = "16"
+speedValLabel.TextColor3 = C.green
+speedValLabel.Font = Enum.Font.GothamBold
+speedValLabel.TextSize = 14
+speedValLabel.TextXAlignment = Enum.TextXAlignment.Right
+speedValLabel.ZIndex = 4
+speedValLabel.Parent = speedFrame
+
+local sliderBg = Instance.new("Frame")
+sliderBg.Size = UDim2.new(1, -36, 0, 6)
+sliderBg.Position = UDim2.new(0, 18, 1, -12)
+sliderBg.BackgroundColor3 = C.surface2
+sliderBg.BorderSizePixel = 0
+sliderBg.ZIndex = 4
+sliderBg.Parent = speedFrame
+Instance.new("UICorner", sliderBg).CornerRadius = UDim.new(1, 0)
+
+local sliderFill = Instance.new("Frame")
+sliderFill.Size = UDim2.new(0, 0, 1, 0)
+sliderFill.BackgroundColor3 = C.purple_hi
+sliderFill.BorderSizePixel = 0
+sliderFill.ZIndex = 4
+sliderFill.Parent = sliderBg
+Instance.new("UICorner", sliderFill).CornerRadius = UDim.new(1, 0)
+
+local sliderDot = Instance.new("Frame")
+sliderDot.Size = UDim2.new(0, 14, 0, 14)
+sliderDot.Position = UDim2.new(0, -7, 0.5, -7)
+sliderDot.BackgroundColor3 = C.white
+sliderDot.BorderSizePixel = 0
+sliderDot.ZIndex = 5
+sliderDot.Parent = sliderFill
+Instance.new("UICorner", sliderDot).CornerRadius = UDim.new(1, 0)
+
+local isDragging = false
+
+local function updateSpeed(value)
+    value = math.clamp(value, 16, 100)
+    local ratio = (value - 16) / (100 - 16)
+    sliderFill.Size = UDim2.new(ratio, 0, 1, 0)
+    speedValLabel.Text = tostring(math.floor(value))
+    
+    local char = LocalPlayer.Character
+    if char then
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum then hum.WalkSpeed = value end
+    end
+end
+
+sliderBg.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        isDragging = true
+        local mouseX = input.Position.X
+        local startX = sliderBg.AbsolutePosition.X
+        local width = sliderBg.AbsoluteSize.X
+        local ratio = math.clamp((mouseX - startX) / width, 0, 1)
+        updateSpeed(16 + (ratio * 84))
     end
 end)
 
-print("[SRhub] Script carregado com sucesso.")
+UserInputService.InputChanged:Connect(function(input)
+    if isDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local mouseX = input.Position.X
+        local startX = sliderBg.AbsolutePosition.X
+        local width = sliderBg.AbsoluteSize.X
+        local ratio = math.clamp((mouseX - startX) / width, 0, 1)
+        updateSpeed(16 + (ratio * 84))
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        isDragging = false
+    end
+end)
+
+UserInputService.InputBegan
