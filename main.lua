@@ -28,6 +28,9 @@ for _, v in ipairs(Lighting:GetChildren()) do
     elseif v:IsA("BlurEffect") or v:IsA("ColorCorrectionEffect") or v:IsA("BloomEffect") or v:IsA("SunRaysEffect") then orig_fx[v] = v.Enabled end
 end
 
+-- ============================================================
+-- LÓGICA DO ESP (KILLER & VIDA) - CORRIGIDA
+-- ============================================================
 local function char_height(char)
     local minY, maxY
     for _, p in ipairs(char:GetChildren()) do
@@ -38,13 +41,6 @@ local function char_height(char)
     end
     if not maxY then return nil end
     return maxY - minY
-end
-
-local function median(t)
-    table.sort(t); local n = #t
-    if n == 0 then return nil end
-    if n % 2 == 1 then return t[(n + 1) / 2] end
-    return (t[n / 2] + t[n / 2 + 1]) / 2
 end
 
 local function is_killer_by_team(plr)
@@ -120,14 +116,18 @@ task.spawn(function()
             end
         end
 
-        local med = median(heights)
+        local max_height = 0
+        for _, h in pairs(list) do if h > max_height then max_height = h end end
         
         for p in pairs(SRhub.player_data) do
             local is_k = false
             if is_killer_by_team(p) then
                 is_k = true
-            elseif med and #heights >= 2 and list[p] then
-                if list[p] > (med * 1.8) then is_k = true end
+            elseif list[p] and max_height > 0 then
+                -- Se for o mais alto do mapa (e a diferença for maior que 10%), é o Killer
+                if list[p] >= (max_height * 0.9) and list[p] > 5 then 
+                    is_k = true 
+                end
             end
             
             if SRhub.player_data[p].killer ~= is_k then
@@ -142,6 +142,9 @@ task.spawn(function()
     end
 end)
 
+-- ============================================================
+-- GERADORES E ITENS (FUSÍVEL CORRIGIDO)
+-- ============================================================
 local function check_gen(v)
     if not v:IsA("Model") then return end
     if v:FindFirstAncestor("Server") then return end
@@ -164,11 +167,15 @@ local function check_gen(v)
 end
 
 local function check_items(v)
-    if not (v:IsA("Tool") or v:IsA("Model")) then return end
+    -- Filtra por Part, MeshPart ou Tool (o item físico) e ignora a caixa principal
+    if not (v:IsA("Part") or v:IsA("MeshPart") or v:IsA("Tool")) then return end
     if v:FindFirstAncestor("Server") then return end
+    
     local n = v.Name:lower()
-    local is_item = n:find("fuse") or n:find("breaker") or n:find("fusivel") or n:find("disjuntor") or n:find("battery") or n:find("bateria") or n:find("item")
+    local is_item = n:find("fuse") or n:find("breaker") or n:find("fusivel") or n:find("disjuntor") or n:find("battery") or n:find("bateria")
     if n:find("weapon") or n:find("medkit") or n:find("flashlight") or n:find("lanterna") or n:find("generator") or n:find("gerador") then is_item = false end
+    
+    -- Se estiver dentro de uma caixa "FuseBox", é o item real
     if is_item then
         local jaTem = false
         for _, h in ipairs(SRhub.item_highlights) do
@@ -200,6 +207,9 @@ local function restore_light()
     for v, val in pairs(orig_fx) do if v.Parent then if v:IsA("Atmosphere") then v.Density = val else v.Enabled = val end end end
 end
 
+-- ============================================================
+-- AUTO FUNÇÕES (Gerador, Coleta, Noclip)
+-- ============================================================
 local function start_auto_gen()
     task.spawn(function()
         while SRhub.wire_enabled do
@@ -293,6 +303,9 @@ local function start_auto_collect()
     end)
 end
 
+-- ============================================================
+-- INTERFACE SRHUB
+-- ============================================================
 local gui = Instance.new("ScreenGui"); gui.Name = "SRhub_Panel"; gui.ResetOnSpawn = false; gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling; gui.DisplayOrder = 999
 gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
@@ -494,27 +507,4 @@ sliderBg.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
         isDragging = true
         local mouseX = input.Position.X
-        local startX = sliderBg.AbsolutePosition.X
-        local width = sliderBg.AbsoluteSize.X
-        local ratio = math.clamp((mouseX - startX) / width, 0, 1)
-        updateSpeed(16 + (ratio * 84))
-    end
-end)
-
-UserInputService.InputChanged:Connect(function(input)
-    if isDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-        local mouseX = input.Position.X
-        local startX = sliderBg.AbsolutePosition.X
-        local width = sliderBg.AbsoluteSize.X
-        local ratio = math.clamp((mouseX - startX) / width, 0, 1)
-        updateSpeed(16 + (ratio * 84))
-    end
-end)
-
-UserInputService.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        isDragging = false
-    end
-end)
-
-UserInputService.InputBegan
+        local startX = sliderBg.AbsolutePosition
