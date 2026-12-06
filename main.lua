@@ -183,7 +183,7 @@ end
 
 local gui = Instance.new("ScreenGui"); gui.Name = "SRhub_Panel"; gui.ResetOnSpawn = false; gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling; gui.DisplayOrder = 999; gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
-local main = Instance.new("Frame"); main.Size = UDim2.new(0, 340, 0, 500); main.Position = UDim2.new(0.5, -170, 0.5, -250); main.BackgroundColor3 = C.bg; main.BackgroundTransparency = 0.03; main.BorderSizePixel = 0; main.Active = true; main.Draggable = true; main.Parent = gui
+local main = Instance.new("Frame"); main.Size = UDim2.new(0, 340, 0, 550); main.Position = UDim2.new(0.5, -170, 0.5, -275); main.BackgroundColor3 = C.bg; main.BackgroundTransparency = 0.03; main.BorderSizePixel = 0; main.Active = true; main.Draggable = true; main.Parent = gui
 local mainCorner = Instance.new("UICorner"); mainCorner.CornerRadius = UDim.new(0, 16); mainCorner.Parent = main
 local mainStroke = Instance.new("UIStroke"); mainStroke.Color = C.purple; mainStroke.Thickness = 1.2; mainStroke.Transparency = 0.45; mainStroke.Parent = main
 
@@ -207,37 +207,11 @@ closeBtn.MouseEnter:Connect(function() TweenService:Create(closeBtn, TweenInfo.n
 closeBtn.MouseLeave:Connect(function() TweenService:Create(closeBtn, TweenInfo.new(0.2), { BackgroundColor3 = C.surface2, BackgroundTransparency = 0.4, TextColor3 = C.text_dim }):Play() end)
 closeBtn.MouseButton1Click:Connect(function() SRhub.is_visible = false; gui.Enabled = false end)
 
-local tabFrame = Instance.new("Frame"); tabFrame.Size = UDim2.new(1, -28, 0, 30); tabFrame.Position = UDim2.new(0, 14, 0, 92); tabFrame.BackgroundTransparency = 1; tabFrame.Parent = main
-local tabLayout = Instance.new("UIListLayout"); tabLayout.FillDirection = Enum.FillDirection.Horizontal; tabLayout.Padding = UDim.new(0, 10); tabLayout.Parent = tabFrame
-
-local contentMain = Instance.new("Frame"); contentMain.Name = "ContentFrame"; contentMain.Size = UDim2.new(1, -28, 1, -140); contentMain.Position = UDim2.new(0, 14, 0, 130); contentMain.BackgroundTransparency = 1; contentMain.Parent = main
-local layoutMain = Instance.new("UIListLayout"); layoutMain.Padding = UDim.new(0, 10); layoutMain.SortOrder = Enum.SortOrder.LayoutOrder; layoutMain.Parent = contentMain
-
-local contentExtras = Instance.new("Frame"); contentExtras.Name = "ContentFrame"; contentExtras.Size = UDim2.new(1, -28, 1, -140); contentExtras.Position = UDim2.new(0, 14, 0, 130); contentExtras.BackgroundTransparency = 1; contentExtras.Visible = false; contentExtras.Parent = main
-local layoutExtras = Instance.new("UIListLayout"); layoutExtras.Padding = UDim.new(0, 10); layoutExtras.SortOrder = Enum.SortOrder.LayoutOrder; layoutExtras.Parent = contentExtras
-
-local function createTabBtn(name, content)
-    local b = Instance.new("TextButton"); b.Size = UDim2.new(0, 100, 1, 0); b.BackgroundColor3 = C.surface2; b.Text = name; b.TextColor3 = C.text; b.Font = Enum.Font.GothamBold; b.TextSize = 14; b.BorderSizePixel = 0; b.Parent = tabFrame
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
-    b.MouseButton1Click:Connect(function()
-        for _, child in ipairs(main:GetChildren()) do
-            if child.Name == "ContentFrame" then child.Visible = false end
-        end
-        for _, child in ipairs(tabFrame:GetChildren()) do
-            if child:IsA("TextButton") then child.BackgroundColor3 = C.surface2 end
-        end
-        content.Visible = true
-        b.BackgroundColor3 = C.surface
-    end)
-    return b
-end
-
-local btnMain = createTabBtn("Principal", contentMain)
-local btnExtras = createTabBtn("Extras", contentExtras)
-btnMain.BackgroundColor3 = C.surface
+local content = Instance.new("Frame"); content.Size = UDim2.new(1, -28, 1, -118); content.Position = UDim2.new(0, 14, 0, 104); content.BackgroundTransparency = 1; content.ZIndex = 2; content.Parent = main
+local layout = Instance.new("UIListLayout"); layout.Padding = UDim.new(0, 10); layout.SortOrder = Enum.SortOrder.LayoutOrder; layout.Parent = content
 
 local function create_button(parent, label_text, accent_color, on_toggle)
-    local btn = Instance.new("TextButton"); btn.Size = UDim2.new(1, 0, 0, 50); btn.BackgroundColor3 = C.surface; btn.BackgroundTransparency = 0.1; btn.Text = ""; btn.AutoButtonColor = false; btn.BorderSizePixel = 0; btn.ZIndex = 3; btn.Parent = parent
+    local btn = Instance.new("TextButton"); btn.Size = UDim2.new(1, 0, 0, 45); btn.BackgroundColor3 = C.surface; btn.BackgroundTransparency = 0.1; btn.Text = ""; btn.AutoButtonColor = false; btn.BorderSizePixel = 0; btn.ZIndex = 3; btn.Parent = parent
     local corner = Instance.new("UICorner"); corner.CornerRadius = UDim.new(0, 12); corner.Parent = btn
     local stroke = Instance.new("UIStroke"); stroke.Color = accent_color; stroke.Thickness = 1; stroke.Transparency = 0.6; stroke.Parent = btn
     local grad = Instance.new("UIGradient"); grad.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, C.surface2),ColorSequenceKeypoint.new(1, C.surface)}); grad.Rotation = 90; grad.Parent = btn
@@ -256,8 +230,8 @@ local function create_button(parent, label_text, accent_color, on_toggle)
         if active then TweenService:Create(label, TweenInfo.new(0.3), { TextColor3 = C.purple_hi }):Play() end
     end
     btn.MouseButton1Click:Connect(function()
-        TweenService:Create(btn, TweenInfo.new(0.08), { Size = UDim2.new(0.97, 0, 0, 47) }):Play(); task.wait(0.08)
-        TweenService:Create(btn, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Size = UDim2.new(1, 0, 0, 50) }):Play()
+        TweenService:Create(btn, TweenInfo.new(0.08), { Size = UDim2.new(0.97, 0, 0, 42) }):Play(); task.wait(0.08)
+        TweenService:Create(btn, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Size = UDim2.new(1, 0, 0, 45) }):Play()
         TweenService:Create(stroke, TweenInfo.new(0.08), { Transparency = 0, Thickness = 2.5 }):Play(); task.wait(0.12)
         TweenService:Create(stroke, TweenInfo.new(0.25), { Transparency = 0.6, Thickness = 1 }):Play()
         set_visual_state(on_toggle())
@@ -265,7 +239,7 @@ local function create_button(parent, label_text, accent_color, on_toggle)
     return btn, set_visual_state
 end
 
-local espBtn, set_esp_visual = create_button(contentMain, "Player ESP (Killer)", C.purple_hi, function()
+local espBtn, set_esp_visual = create_button(content, "Player ESP (Killer)", C.purple_hi, function()
     SRhub.esp_enabled = not SRhub.esp_enabled
     if SRhub.esp_enabled then
         for _, plr in ipairs(Players:GetPlayers()) do apply_esp(plr) end
@@ -276,47 +250,32 @@ local espBtn, set_esp_visual = create_button(contentMain, "Player ESP (Killer)",
     return SRhub.esp_enabled
 end)
 
-local genBtn, set_gen_visual = create_button(contentMain, "Generator ESP", Color3.fromRGB(255, 255, 0), function()
+local genBtn, set_gen_visual = create_button(content, "Generator ESP", Color3.fromRGB(255, 255, 0), function()
     SRhub.gen_enabled = not SRhub.gen_enabled; toggle_gens(SRhub.gen_enabled); return SRhub.gen_enabled
 end)
 
-local itemBtn, set_item_visual = create_button(contentMain, "Items ESP (Fuse/Breaker)", C.cyan, function()
+local itemBtn, set_item_visual = create_button(content, "Items ESP (Fuse/Breaker)", C.cyan, function()
     SRhub.items_enabled = not SRhub.items_enabled
     if SRhub.items_enabled then for _, v in ipairs(workspace:GetDescendants()) do check_items(v) end end
     toggle_items(SRhub.items_enabled); return SRhub.items_enabled
 end)
 
-local lightBtn, set_light_visual = create_button(contentMain, "Fullbright", C.white, function()
+local lightBtn, set_light_visual = create_button(content, "Fullbright", C.white, function()
     SRhub.light_enabled = not SRhub.light_enabled
     if SRhub.light_enabled then apply_light() else restore_light() end; return SRhub.light_enabled
 end)
 
-local wireBtn, set_wire_visual = create_button(contentMain, "Auto Gen [Touch]", C.green, function()
+local wireBtn, set_wire_visual = create_button(content, "Auto Gen [Touch]", C.green, function()
     SRhub.wire_enabled = not SRhub.wire_enabled
     if SRhub.wire_enabled then start_auto_gen() end; return SRhub.wire_enabled
 end)
 
-local collectBtn, set_collect_visual = create_button(contentMain, "Auto Coletar Itens", C.cyan, function()
+local collectBtn, set_collect_visual = create_button(content, "Auto Coletar Itens", C.cyan, function()
     SRhub.collect_enabled = not SRhub.collect_enabled
     if SRhub.collect_enabled then start_auto_collect() end; return SRhub.collect_enabled
 end)
 
-local speedLabel = Instance.new("TextLabel"); speedLabel.Size = UDim2.new(1, 0, 0, 20); speedLabel.BackgroundTransparency = 1; speedLabel.Text = "Velocidade:"; speedLabel.TextColor3 = C.text; speedLabel.Font = Enum.Font.GothamBold; speedLabel.TextSize = 14; speedLabel.TextXAlignment = Enum.TextXAlignment.Left; speedLabel.Parent = contentExtras
-local speedFrame = Instance.new("Frame"); speedFrame.Size = UDim2.new(1, 0, 0, 40); speedFrame.BackgroundTransparency = 1; speedFrame.Parent = contentExtras
-local speedLayout = Instance.new("UIListLayout"); speedLayout.FillDirection = Enum.FillDirection.Horizontal; speedLayout.Padding = UDim.new(0, 8); speedLayout.Parent = speedFrame
-
-local function setSpeed(val)
-    local char = LocalPlayer.Character
-    if char then local hum = char:FindFirstChildOfClass("Humanoid"); if hum then hum.WalkSpeed = val end end
-end
-
-for _, val in ipairs({16, 50, 100, 150}) do
-    local b = Instance.new("TextButton"); b.Size = UDim2.new(0, 60, 1, 0); b.BackgroundColor3 = C.surface; b.Text = tostring(val); b.TextColor3 = C.text; b.Font = Enum.Font.GothamBold; b.TextSize = 14; b.Parent = speedFrame
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
-    b.MouseButton1Click:Connect(function() setSpeed(val); b.BackgroundColor3 = C.green; task.wait(0.2); b.BackgroundColor3 = C.surface end)
-end
-
-local noclipBtn, set_noclip_visual = create_button(contentExtras, "Noclip (Atravessar)", Color3.fromRGB(200, 100, 255), function()
+local noclipBtn, set_noclip_visual = create_button(content, "Noclip (Atravessar)", Color3.fromRGB(200, 100, 255), function()
     SRhub.noclip_enabled = not SRhub.noclip_enabled
     if SRhub.noclip_enabled then
         task.spawn(function()
@@ -333,6 +292,23 @@ local noclipBtn, set_noclip_visual = create_button(contentExtras, "Noclip (Atrav
     end
     return SRhub.noclip_enabled
 end)
+
+-- BOTÕES DE VELOCIDADE
+local speedFrame = Instance.new("Frame"); speedFrame.Size = UDim2.new(1, 0, 0, 40); speedFrame.BackgroundColor3 = C.surface; speedFrame.BackgroundTransparency = 0.1; speedFrame.BorderSizePixel = 0; speedFrame.ZIndex = 3; speedFrame.Parent = content
+Instance.new("UICorner", speedFrame).CornerRadius = UDim.new(0, 12)
+local speedLabel = Instance.new("TextLabel"); speedLabel.Size = UDim2.new(0, 80, 1, 0); speedLabel.Position = UDim2.new(0, 10, 0, 0); speedLabel.BackgroundTransparency = 1; speedLabel.Text = "Speed:"; speedLabel.TextColor3 = C.text; speedLabel.Font = Enum.Font.GothamBold; speedLabel.TextSize = 14; speedLabel.TextXAlignment = Enum.TextXAlignment.Left; speedLabel.ZIndex = 4; speedLabel.Parent = speedFrame
+
+local function setSpeed(val)
+    local char = LocalPlayer.Character
+    if char then local hum = char:FindFirstChildOfClass("Humanoid"); if hum then hum.WalkSpeed = val end end
+end
+
+local speedValues = {16, 25, 50, 100}
+for i, val in ipairs(speedValues) do
+    local b = Instance.new("TextButton"); b.Size = UDim2.new(0, 45, 1, -10); b.Position = UDim2.new(0, 70 + (i-1)*52, 0, 5); b.BackgroundColor3 = C.surface2; b.Text = tostring(val); b.TextColor3 = C.text; b.Font = Enum.Font.GothamBold; b.TextSize = 12; b.BorderSizePixel = 0; b.Parent = speedFrame
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+    b.MouseButton1Click:Connect(function() setSpeed(val); b.BackgroundColor3 = C.green; task.wait(0.3); b.BackgroundColor3 = C.surface2 end)
+end
 
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
     if gameProcessed then return end
