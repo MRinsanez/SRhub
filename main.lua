@@ -16,10 +16,9 @@ local C = {
 SRhub = SRhub or {}
 SRhub.esp_enabled = false; SRhub.gen_enabled = false; SRhub.light_enabled = false; SRhub.wire_enabled = false
 SRhub.items_enabled = false; SRhub.collect_enabled = false; SRhub.speed_enabled = false
-SRhub.speed_mult = 1.3 -- Multiplicador padrão
+SRhub.speed_mult = 1.3
 SRhub.is_visible = true; SRhub.player_data = {}; SRhub.gen_highlights = {}; SRhub.item_highlights = {}; SRhub._esp_conn = nil
 
--- Lógica do Speed (A que funcionou)
 RunService.RenderStepped:Connect(function()
     if not SRhub.speed_enabled then return end
     local char = LocalPlayer.Character
@@ -41,7 +40,6 @@ for _, v in ipairs(Lighting:GetChildren()) do
     elseif v:IsA("BlurEffect") or v:IsA("ColorCorrectionEffect") or v:IsA("BloomEffect") or v:IsA("SunRaysEffect") then orig_fx[v] = v.Enabled end
 end
 
--- LÓGICA DO ESP
 local function char_height(char)
     local minY, maxY
     for _, p in ipairs(char:GetChildren()) do
@@ -106,7 +104,6 @@ task.spawn(function()
     end
 end)
 
--- GERADORES, ITENS E LUZ
 local function check_gen(v)
     if not v:IsA("Model") then return end
     if v:FindFirstAncestor("Server") then return end
@@ -200,7 +197,6 @@ local function start_auto_collect()
     end)
 end
 
--- INTERFACE
 local gui = Instance.new("ScreenGui"); gui.Name = "SRhub_Panel"; gui.ResetOnSpawn = false; gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling; gui.DisplayOrder = 999; gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
 local main = Instance.new("Frame"); main.Size = UDim2.new(0, 340, 0, 500); main.Position = UDim2.new(0.5, -170, 0.5, -250); main.BackgroundColor3 = C.bg; main.BackgroundTransparency = 0.03; main.BorderSizePixel = 0; main.Active = true; main.Draggable = true; main.Parent = gui
@@ -270,7 +266,6 @@ local function create_button(parent, label_text, accent_color, on_toggle)
     return btn, set_visual_state
 end
 
--- BOTÕES
 local espBtn, set_esp_visual = create_button(scroll, "Player ESP (Killer)", C.purple_hi, function()
     SRhub.esp_enabled = not SRhub.esp_enabled
     if SRhub.esp_enabled then
@@ -307,7 +302,6 @@ local collectBtn, set_collect_visual = create_button(scroll, "Auto Coletar Itens
     if SRhub.collect_enabled then start_auto_collect() end; return SRhub.collect_enabled
 end)
 
--- SPEED COM BOTÃO E SLIDER
 local speedBtn, set_speed_visual = create_button(scroll, "Speed (Stealth)", C.green, function()
     SRhub.speed_enabled = not SRhub.speed_enabled
     return SRhub.speed_enabled
@@ -412,4 +406,6 @@ end)
 
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
     if gameProcessed then return end
-    if input.KeyCode == Enum.KeyCode.End then SRhub.is_visible = not SRhub.is_visible; gui.Enabled =
+    if input.KeyCode == Enum.KeyCode.End then SRhub.is_visible = not SRhub.is_visible; gui.Enabled = SRhub.is_visible
+    elseif input.KeyCode == Enum.KeyCode.Delete then
+        SRhub.esp_enabled = false; SRhub.gen_enabled = false; SRhub.light_enabled = false; SRhub.wire_enabled = false; SRhub.items_enabled = false; SRhub.collect_enabled = false; SRhub.speed_enabled =
