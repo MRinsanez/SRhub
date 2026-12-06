@@ -14,6 +14,12 @@ _G.SRhub_Speed_Enabled = false
 _G.SRhub_Speed_Mult = 0.15
 
 local gen_hls, item_hls, player_data = {}, {}, {}
+local orig_light = { Brightness = Lighting.Brightness, ClockTime = Lighting.ClockTime, FogEnd = Lighting.FogEnd, GlobalShadows = Lighting.GlobalShadows, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
+local orig_fx = {}
+for _, v in ipairs(Lighting:GetChildren()) do
+    if v:IsA("Atmosphere") then orig_fx[v] = v.Density
+    elseif v:IsA("BlurEffect") or v:IsA("ColorCorrectionEffect") or v:IsA("BloomEffect") or v:IsA("SunRaysEffect") then orig_fx[v] = v.Enabled end
+end
 
 -- SPEED
 RunService.RenderStepped:Connect(function()
@@ -27,7 +33,7 @@ RunService.RenderStepped:Connect(function()
     end
 end)
 
--- ESP PLAYER
+-- ESP
 local function is_killer(plr)
     local t = plr.Team and plr.Team.Name:lower() or ""
     return (t:find("killer") or t:find("katil") or t:find("assassino")) and true or false
@@ -70,7 +76,6 @@ task.spawn(function()
     end
 end)
 
--- GERADORES E ITENS
 local function check_gen(v)
     if not v:IsA("Model") then return end
     if v:FindFirstAncestor("Server") then return end
@@ -101,14 +106,6 @@ end
 
 for _, v in ipairs(workspace:GetDescendants()) do check_gen(v); check_item(v) end
 workspace.DescendantAdded:Connect(function(v) task.wait(0.2) check_gen(v); check_item(v) end)
-
--- LOOP DE LUZ, AUTO GEN E AUTO COLETAR
-local orig_light = { Brightness = Lighting.Brightness, ClockTime = Lighting.ClockTime, FogEnd = Lighting.FogEnd, GlobalShadows = Lighting.GlobalShadows, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
-local orig_fx = {}
-for _, v in ipairs(Lighting:GetChildren()) do
-    if v:IsA("Atmosphere") then orig_fx[v] = v.Density
-    elseif v:IsA("BlurEffect") or v:IsA("ColorCorrectionEffect") or v:IsA("BloomEffect") or v:IsA("SunRaysEffect") then orig_fx[v] = v.Enabled end
-end
 
 task.spawn(function()
     while true do
