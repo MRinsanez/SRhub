@@ -1,4 +1,4 @@
--- language: Lua
+-- language: Lua, file: ui.lua
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
@@ -16,10 +16,10 @@ local C = {
 SRhub = SRhub or {}
 SRhub.esp_enabled = false; SRhub.gen_enabled = false; SRhub.light_enabled = false; SRhub.wire_enabled = false
 SRhub.items_enabled = false; SRhub.collect_enabled = false; SRhub.speed_enabled = false
-SRhub.speed_mult = 1.3
+SRhub.speed_mult = 0.15 -- O multiplicador do slider vai de 0.01 a 1.0, começando baixo
 SRhub.is_visible = true; SRhub.player_data = {}; SRhub.gen_highlights = {}; SRhub.item_highlights = {}; SRhub._esp_conn = nil
 
--- Lógica do Speed (que você confirmou que funciona)
+-- Lógica do Speed Controlável
 RunService.RenderStepped:Connect(function()
     if not SRhub.speed_enabled then return end
     local char = LocalPlayer.Character
@@ -29,6 +29,7 @@ RunService.RenderStepped:Connect(function()
     if not hum or not hrp then return end
     
     if hum.MoveDirection.Magnitude > 0 then
+        -- A FORÇA DA VELOCIDADE VEM DA VARIÁVEL "SRhub.speed_mult"
         local novo_cframe = hrp.CFrame + (hum.MoveDirection * (0.5 * SRhub.speed_mult))
         hrp.CFrame = novo_cframe
     end
@@ -106,6 +107,7 @@ task.spawn(function()
     end
 end)
 
+-- GERADORES E ITENS
 local function check_gen(v)
     if not v:IsA("Model") then return end
     if v:FindFirstAncestor("Server") then return end
@@ -141,6 +143,7 @@ workspace.DescendantAdded:Connect(function(v) task.wait(0.2) check_gen(v); check
 local function toggle_gens(on) for _, h in ipairs(SRhub.gen_highlights) do if h.Parent then h.Enabled = on end end end
 local function toggle_items(on) for _, h in ipairs(SRhub.item_highlights) do if h.Parent then h.Enabled = on end end end
 
+-- LUZ
 local function apply_light()
     if not SRhub.light_enabled then return end
     Lighting.Brightness = 2; Lighting.ClockTime = 14; Lighting.FogEnd = 100000; Lighting.GlobalShadows = false
@@ -152,6 +155,7 @@ local function restore_light()
     for v, val in pairs(orig_fx) do if v.Parent then if v:IsA("Atmosphere") then v.Density = val else v.Enabled = val end end end
 end
 
+-- AUTO GEN
 local function start_auto_gen()
     task.spawn(function()
         while SRhub.wire_enabled do
@@ -199,10 +203,10 @@ local function start_auto_collect()
     end)
 end
 
--- INTERFACE
+-- UI
 local gui = Instance.new("ScreenGui"); gui.Name = "SRhub_Panel"; gui.ResetOnSpawn = false; gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling; gui.DisplayOrder = 999; gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
-local main = Instance.new("Frame"); main.Size = UDim2.new(0, 340, 0, 550); main.Position = UDim2.new(0.5, -170, 0.5, -275); main.BackgroundColor3 = C.bg; main.BackgroundTransparency = 0.03; main.BorderSizePixel = 0; main.Active = true; main.Draggable = true; main.Parent = gui
+local main = Instance.new("Frame"); main.Size = UDim2.new(0, 340, 0, 600); main.Position = UDim2.new(0.5, -170, 0.5, -300); main.BackgroundColor3 = C.bg; main.BackgroundTransparency = 0.03; main.BorderSizePixel = 0; main.Active = true; main.Draggable = true; main.Parent = gui
 local mainCorner = Instance.new("UICorner"); mainCorner.CornerRadius = UDim.new(0, 16); mainCorner.Parent = main
 local mainStroke = Instance.new("UIStroke"); mainStroke.Color = C.purple; mainStroke.Thickness = 1.2; mainStroke.Transparency = 0.45; mainStroke.Parent = main
 
@@ -299,17 +303,63 @@ local speedBtn, set_speed_visual = create_button(content, "Speed (Stealth)", C.g
     return SRhub.speed_enabled
 end)
 
+-- SLIDER DE VELOCIDADE
+local speedFrame = Instance.new("Frame"); speedFrame.Size = UDim2.new(1, 0, 0, 50); speedFrame.BackgroundColor3 = C.surface; speedFrame.BackgroundTransparency = 0.1; speedFrame.BorderSizePixel = 0; speedFrame.ZIndex = 3; speedFrame.Parent = content
+Instance.new("UICorner", speedFrame).CornerRadius = UDim.new(0, 12)
+
+local speedLabel = Instance.new("TextLabel"); speedLabel.Size = UDim2.new(1, -100, 1, 0); speedLabel.Position = UDim2.new(0, 18, 0, 0); speedLabel.BackgroundTransparency = 1; speedLabel.Text = "Velocidade (0.1 - 1.0):"; speedLabel.TextColor3 = C.text; speedLabel.Font = Enum.Font.GothamBold; speedLabel.TextSize = 14; speedLabel.TextXAlignment = Enum.TextXAlignment.Left; speedLabel.ZIndex = 4; speedLabel.Parent = speedFrame
+
+local speedValLabel = Instance.new("TextLabel"); speedValLabel.Size = UDim2.new(0, 40, 1, 0); speedValLabel.Position = UDim2.new(1, -50, 0, 0); speedValLabel.BackgroundTransparency = 1; speedValLabel.Text = "0.15"; speedValLabel.TextColor3 = C.green; speedValLabel.Font = Enum.Font.GothamBold; speedValLabel.TextSize = 14; speedValLabel.TextXAlignment = Enum.TextXAlignment.Right; speedValLabel.ZIndex = 4; speedValLabel.Parent = speedFrame
+
+local sliderBg = Instance.new("Frame"); sliderBg.Size = UDim2.new(1, -36, 0, 6); sliderBg.Position = UDim2.new(0, 18, 1, -12); sliderBg.BackgroundColor3 = C.surface2; sliderBg.BorderSizePixel = 0; sliderBg.ZIndex = 4; sliderBg.Parent = speedFrame
+Instance.new("UICorner", sliderBg).CornerRadius = UDim.new(1, 0)
+
+local sliderFill = Instance.new("Frame"); sliderFill.Size = UDim2.new(0.15, 0, 1, 0); sliderFill.BackgroundColor3 = C.purple_hi; sliderFill.BorderSizePixel = 0; sliderFill.ZIndex = 4; sliderFill.Parent = sliderBg
+Instance.new("UICorner", sliderFill).CornerRadius = UDim.new(1, 0)
+
+local sliderDot = Instance.new("Frame"); sliderDot.Size = UDim2.new(0, 14, 0, 14); sliderDot.Position = UDim2.new(0.15, -7, 0.5, -7); sliderDot.BackgroundColor3 = C.white; sliderDot.BorderSizePixel = 0; sliderDot.ZIndex = 5; sliderDot.Parent = sliderBg
+Instance.new("UICorner", sliderDot).CornerRadius = UDim.new(1, 0)
+
+local isDragging = false
+
+local function updateSpeed(value)
+    value = math.clamp(value, 0.1, 1.0)
+    local ratio = (value - 0.1) / (1.0 - 0.1)
+    sliderFill.Size = UDim2.new(ratio, 0, 1, 0)
+    sliderDot.Position = UDim2.new(ratio, -7, 0.5, -7)
+    speedValLabel.Text = string.format("%.2f", value)
+    SRhub.speed_mult = value
+end
+
+sliderBg.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        isDragging = true
+        local mouseX = input.Position.X
+        local startX = sliderBg.AbsolutePosition.X
+        local width = sliderBg.AbsoluteSize.X
+        local ratio = math.clamp((mouseX - startX) / width, 0, 1)
+        updateSpeed(0.1 + (ratio * 0.9))
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if isDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local mouseX = input.Position.X
+        local startX = sliderBg.AbsolutePosition.X
+        local width = sliderBg.AbsoluteSize.X
+        local ratio = math.clamp((mouseX - startX) / width, 0, 1)
+        updateSpeed(0.1 + (ratio * 0.9))
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        isDragging = false
+    end
+end)
+
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
     if gameProcessed then return end
     if input.KeyCode == Enum.KeyCode.End then SRhub.is_visible = not SRhub.is_visible; gui.Enabled = SRhub.is_visible
     elseif input.KeyCode == Enum.KeyCode.Delete then
         SRhub.esp_enabled = false; SRhub.gen_enabled = false; SRhub.light_enabled = false; SRhub.wire_enabled = false; SRhub.items_enabled = false; SRhub.collect_enabled = false; SRhub.speed_enabled = false
-        for _, d in pairs(SRhub.player_data) do if d.h then d.h:Destroy() end; if d.bGui then d.bGui:Destroy() end end
-        for _, h in ipairs(SRhub.gen_highlights) do if h then h:Destroy() end end
-        for _, h in ipairs(SRhub.item_highlights) do if h then h:Destroy() end end
-        restore_light(); if SRhub._esp_conn then SRhub._esp_conn:Disconnect(); SRhub._esp_conn = nil end
-        gui:Destroy(); print("[SRhub] PÂNICO ATIVADO.")
-    end
-end)
-
-print("[SRhub] Script carregado com sucesso. Use o botão Speed (Stealth).")
