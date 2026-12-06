@@ -306,7 +306,6 @@ end
 local gui = Instance.new("ScreenGui"); gui.Name = "SRhub_Panel"; gui.ResetOnSpawn = false; gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling; gui.DisplayOrder = 999
 gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
--- Aumentei a altura do painel para 800 para caber tudo
 local main = Instance.new("Frame"); main.Size = UDim2.new(0, 340, 0, 800); main.Position = UDim2.new(0.5, -170, 0.5, -400); main.BackgroundColor3 = C.bg; main.BackgroundTransparency = 0.03; main.BorderSizePixel = 0; main.Active = true; main.Draggable = true; main.Parent = gui
 local mainCorner = Instance.new("UICorner"); mainCorner.CornerRadius = UDim.new(0, 16); mainCorner.Parent = main
 local mainStroke = Instance.new("UIStroke"); mainStroke.Color = C.purple; mainStroke.Thickness = 1.2; mainStroke.Transparency = 0.45; mainStroke.Parent = main
@@ -427,94 +426,110 @@ local noclipBtn, set_noclip_visual = create_button(content, "Noclip (Atravessar)
     return SRhub.noclip_enabled
 end)
 
-local speedFrame = Instance.new("Frame")
-speedFrame.Size = UDim2.new(1, 0, 0, 50)
-speedFrame.BackgroundColor3 = C.surface
-speedFrame.BackgroundTransparency = 0.1
-speedFrame.BorderSizePixel = 0
-speedFrame.ZIndex = 3
-speedFrame.Parent = content
-Instance.new("UICorner", speedFrame).CornerRadius = UDim.new(0, 12)
-
+-- BOTOES DE VELOCIDADE
 local speedLabel = Instance.new("TextLabel")
-speedLabel.Size = UDim2.new(1, -100, 1, 0)
-speedLabel.Position = UDim2.new(0, 18, 0, 0)
+speedLabel.Size = UDim2.new(1, 0, 0, 20)
 speedLabel.BackgroundTransparency = 1
-speedLabel.Text = "Velocidade (16 - 100):"
+speedLabel.Text = "Velocidade:"
 speedLabel.TextColor3 = C.text
 speedLabel.Font = Enum.Font.GothamBold
 speedLabel.TextSize = 14
 speedLabel.TextXAlignment = Enum.TextXAlignment.Left
-speedLabel.ZIndex = 4
-speedLabel.Parent = speedFrame
+speedLabel.Parent = content
 
-local speedValLabel = Instance.new("TextLabel")
-speedValLabel.Size = UDim2.new(0, 40, 1, 0)
-speedValLabel.Position = UDim2.new(1, -50, 0, 0)
-speedValLabel.BackgroundTransparency = 1
-speedValLabel.Text = "16"
-speedValLabel.TextColor3 = C.green
-speedValLabel.Font = Enum.Font.GothamBold
-speedValLabel.TextSize = 14
-speedValLabel.TextXAlignment = Enum.TextXAlignment.Right
-speedValLabel.ZIndex = 4
-speedValLabel.Parent = speedFrame
+local speedFrame = Instance.new("Frame")
+speedFrame.Size = UDim2.new(1, 0, 0, 40)
+speedFrame.BackgroundTransparency = 1
+speedFrame.Parent = content
+local speedLayout = Instance.new("UIListLayout")
+speedLayout.FillDirection = Enum.FillDirection.Horizontal
+speedLayout.Padding = UDim.new(0, 8)
+speedLayout.Parent = speedFrame
 
-local sliderBg = Instance.new("Frame")
-sliderBg.Size = UDim2.new(1, -36, 0, 6)
-sliderBg.Position = UDim2.new(0, 18, 1, -12)
-sliderBg.BackgroundColor3 = C.surface2
-sliderBg.BorderSizePixel = 0
-sliderBg.ZIndex = 4
-sliderBg.Parent = speedFrame
-Instance.new("UICorner", sliderBg).CornerRadius = UDim.new(1, 0)
-
-local sliderFill = Instance.new("Frame")
-sliderFill.Size = UDim2.new(0, 0, 1, 0)
-sliderFill.BackgroundColor3 = C.purple_hi
-sliderFill.BorderSizePixel = 0
-sliderFill.ZIndex = 4
-sliderFill.Parent = sliderBg
-Instance.new("UICorner", sliderFill).CornerRadius = UDim.new(1, 0)
-
-local sliderDot = Instance.new("Frame")
-sliderDot.Size = UDim2.new(0, 14, 0, 14)
-sliderDot.Position = UDim2.new(0, -7, 0.5, -7)
-sliderDot.BackgroundColor3 = C.white
-sliderDot.BorderSizePixel = 0
-sliderDot.ZIndex = 5
-sliderDot.Parent = sliderFill
-Instance.new("UICorner", sliderDot).CornerRadius = UDim.new(1, 0)
-
-local isDragging = false
-
-local function updateSpeed(value)
-    value = math.clamp(value, 16, 100)
-    local ratio = (value - 16) / (100 - 16)
-    sliderFill.Size = UDim2.new(ratio, 0, 1, 0)
-    speedValLabel.Text = tostring(math.floor(value))
-    
+local function setSpeed(val)
     local char = LocalPlayer.Character
     if char then
         local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum then hum.WalkSpeed = value end
+        if hum then hum.WalkSpeed = val end
     end
 end
 
-sliderBg.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        isDragging = true
-        local mouseX = input.Position.X
-        local startX = sliderBg.AbsolutePosition.X
-        local width = sliderBg.AbsoluteSize.X
-        local ratio = math.clamp((mouseX - startX) / width, 0, 1)
-        updateSpeed(16 + (ratio * 84))
-    end
-end)
+for _, val in ipairs({16, 50, 100, 150}) do
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(0, 60, 1, 0)
+    b.BackgroundColor3 = C.surface
+    b.Text = tostring(val)
+    b.TextColor3 = C.text
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 14
+    b.Parent = speedFrame
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+    
+    b.MouseButton1Click:Connect(function()
+        setSpeed(val)
+        b.BackgroundColor3 = C.green
+        task.wait(0.2)
+        b.BackgroundColor3 = C.surface
+    end)
+end
 
-UserInputService.InputChanged:Connect(function(input)
-    if isDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-        local mouseX = input.Position.X
-        local startX = sliderBg.AbsolutePosition.X
-        local width = sliderBg.AbsoluteSize.X
-        local ratio = math.clamp((
+-- ============================================================
+-- ATALHOS DE TECLADO
+-- ============================================================
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    
+    if input.KeyCode == Enum.KeyCode.One then
+        local newState = not SRhub.wire_enabled
+        SRhub.wire_enabled = newState
+        set_wire_visual(newState)
+        if newState then start_auto_gen() end
+        
+    elseif input.KeyCode == Enum.KeyCode.Two then
+        local newState = not SRhub.esp_enabled
+        SRhub.esp_enabled = newState
+        set_esp_visual(newState)
+        if newState then
+            for _, plr in ipairs(Players:GetPlayers()) do apply_esp(plr) end
+            if not SRhub._esp_conn then SRhub._esp_conn = Players.PlayerAdded:Connect(function(p) if SRhub.esp_enabled then apply_esp(p) end end) end
+        else
+            for _, d in pairs(SRhub.player_data) do 
+                if d.h then d.h.Enabled = false end 
+                if d.bGui then d.bGui.Enabled = false end
+            end
+        end
+        
+    elseif input.KeyCode == Enum.KeyCode.Three then
+        local newState = not SRhub.gen_enabled
+        SRhub.gen_enabled = newState
+        set_gen_visual(newState)
+        toggle_gens(newState)
+        
+    elseif input.KeyCode == Enum.KeyCode.Four then
+        local newState = not SRhub.items_enabled
+        SRhub.items_enabled = newState
+        set_item_visual(newState)
+        if newState then
+            for _, v in ipairs(workspace:GetDescendants()) do check_items(v) end
+        end
+        toggle_items(newState)
+        
+    elseif input.KeyCode == Enum.KeyCode.Five then
+        local newState = not SRhub.light_enabled
+        SRhub.light_enabled = newState
+        set_light_visual(newState)
+        if newState then apply_light() else restore_light() end
+
+    elseif input.KeyCode == Enum.KeyCode.Six then
+        local newState = not SRhub.collect_enabled
+        SRhub.collect_enabled = newState
+        set_collect_visual(newState)
+        if newState then start_auto_collect() end
+        
+    elseif input.KeyCode == Enum.KeyCode.Seven then
+        local newState = not SRhub.noclip_enabled
+        SRhub.noclip_enabled = newState
+        set_noclip_visual(newState)
+        if newState then
+            task.spawn(function()
+                while SRhub.noclip
