@@ -1,0 +1,165 @@
+-- language: Lua, file: logic.lua
+local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+_G.SRhub_ESP_Player = false
+_G.SRhub_ESP_Gen = false
+_G.SRhub_ESP_Item = false
+_G.SRhub_Fullbright = false
+_G.SRhub_AutoGen = false
+_G.SRhub_AutoCollect = false
+_G.SRhub_Speed_Enabled = false
+_G.SRhub_Speed_Mult = 0.15
+
+local gen_hls, item_hls, player_data = {}, {}, {}
+
+-- SPEED
+RunService.RenderStepped:Connect(function()
+    if not _G.SRhub_Speed_Enabled then return end
+    local char = LocalPlayer.Character
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if hum and hrp and hum.MoveDirection.Magnitude > 0 then
+        hrp.CFrame = hrp.CFrame + (hum.MoveDirection * (0.5 * _G.SRhub_Speed_Mult))
+    end
+end)
+
+-- ESP PLAYER
+local function is_killer(plr)
+    local t = plr.Team and plr.Team.Name:lower() or ""
+    return (t:find("killer") or t:find("katil") or t:find("assassino")) and true or false
+end
+
+local function apply_esp(plr)
+    if plr == LocalPlayer then return end
+    local function attach(char)
+        local old = char:FindFirstChild("SRhub_ESP"); if old then old:Destroy() end
+        local h = Instance.new("Highlight"); h.Name = "SRhub_ESP"; h.Adornee = char; h.FillTransparency = 0.4; h.OutlineTransparency = 0.1; h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop; h.Parent = char
+        local bGui = Instance.new("BillboardGui"); bGui.Name = "SRhub_HealthGui"; bGui.Adornee = char:WaitForChild("Head", 5) or char; bGui.Size = UDim2.new(0, 50, 0, 10); bGui.StudsOffset = Vector3.new(0, 2.2, 0); bGui.AlwaysOnTop = true; bGui.MaxDistance = 2000; bGui.Parent = char
+        local bg = Instance.new("Frame"); bg.Size = UDim2.new(1, 0, 1, 0); bg.BackgroundColor3 = Color3.fromRGB(30, 30, 30); bg.BorderSizePixel = 0; bg.Parent = bGui; Instance.new("UICorner", bg).CornerRadius = UDim.new(0, 4)
+        local fill = Instance.new("Frame"); fill.Size = UDim2.new(1, 0, 1, 0); fill.BackgroundColor3 = Color3.fromRGB(90,230,150); fill.BorderSizePixel = 0; fill.Parent = bg; Instance.new("UICorner", fill).CornerRadius = UDim.new(0, 4)
+        player_data[plr] = { h = h, bGui = bGui, fill = fill, killer = is_killer(plr) }
+        local c = player_data[plr].killer and Color3.fromRGB(255,90,110) or Color3.fromRGB(90,230,150)
+        h.FillColor = c; h.OutlineColor = c; h.Enabled = _G.SRhub_ESP_Player; bGui.Enabled = _G.SRhub_ESP_Player
+    end
+    if plr.Character then task.spawn(attach, plr.Character) end
+    plr.CharacterAdded:Connect(attach)
+end
+
+for _, p in ipairs(Players:GetPlayers()) do apply_esp(p) end
+Players.PlayerAdded:Connect(apply_esp)
+
+task.spawn(function()
+    while true do
+        task.wait(0.1)
+        if _G.SRhub_ESP_Player then
+            for p, d in pairs(player_data) do
+                if p.Character and d.fill then
+                    local hum = p.Character:FindFirstChildOfClass("Humanoid")
+                    if hum then
+                        local ratio = math.clamp(hum.Health / hum.MaxHealth, 0, 1)
+                        d.fill.Size = UDim2.new(ratio, 0, 1, 0)
+                        if ratio > 0.5 then d.fill.BackgroundColor3 = Color3.fromRGB(90,230,150) elseif ratio > 0.25 then d.fill.BackgroundColor3 = Color3.fromRGB(255, 200, 50) else d.fill.BackgroundColor3 = Color3.fromRGB(255,90,110) end
+                    end
+                end
+            end
+        end
+    end
+end)
+
+-- GERADORES E ITENS
+local function check_gen(v)
+    if not v:IsA("Model") then return end
+    if v:FindFirstAncestor("Server") then return end
+    local n = v.Name:lower()
+    if (n:find("generator") or n:find("gerador")) and v.ClassName ~= "Script" and v.ClassName ~= "Folder" then
+        local jaTem = false; for _, h in ipairs(gen_hls) do if h.Adornee == v then jaTem = true; break end end
+        if not jaTem then
+            local h = Instance.new("Highlight"); h.Name = "SRhub_GenESP"; h.Adornee = v; h.FillColor = Color3.fromRGB(255, 255, 0); h.OutlineColor = Color3.fromRGB(255, 255, 0); h.FillTransparency = 0.5; h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop; h.Enabled = _G.SRhub_ESP_Gen; h.Parent = v
+            table.insert(gen_hls, h)
+        end
+    end
+end
+
+local function check_item(v)
+    if not (v:IsA("Part") or v:IsA("MeshPart") or v:IsA("Tool")) then return end
+    if v:FindFirstAncestor("Server") then return end
+    local n = v.Name:lower()
+    local is_item = n:find("fuse") or n:find("breaker") or n:find("fusivel") or n:find("disjuntor") or n:find("battery") or n:find("bateria")
+    if n:find("weapon") or n:find("medkit") or n:find("flashlight") or n:find("lanterna") or n:find("generator") or n:find("gerador") then is_item = false end
+    if is_item then
+        local jaTem = false; for _, h in ipairs(item_hls) do if h.Adornee == v then jaTem = true; break end end
+        if not jaTem then
+            local h = Instance.new("Highlight"); h.Name = "SRhub_ItemESP"; h.Adornee = v; h.FillColor = Color3.fromRGB(0, 255, 255); h.OutlineColor = Color3.fromRGB(0, 255, 255); h.FillTransparency = 0.3; h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop; h.Enabled = _G.SRhub_ESP_Item; h.Parent = v
+            table.insert(item_hls, h)
+        end
+    end
+end
+
+for _, v in ipairs(workspace:GetDescendants()) do check_gen(v); check_item(v) end
+workspace.DescendantAdded:Connect(function(v) task.wait(0.2) check_gen(v); check_item(v) end)
+
+-- LOOP DE LUZ, AUTO GEN E AUTO COLETAR
+local orig_light = { Brightness = Lighting.Brightness, ClockTime = Lighting.ClockTime, FogEnd = Lighting.FogEnd, GlobalShadows = Lighting.GlobalShadows, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
+local orig_fx = {}
+for _, v in ipairs(Lighting:GetChildren()) do
+    if v:IsA("Atmosphere") then orig_fx[v] = v.Density
+    elseif v:IsA("BlurEffect") or v:IsA("ColorCorrectionEffect") or v:IsA("BloomEffect") or v:IsA("SunRaysEffect") then orig_fx[v] = v.Enabled end
+end
+
+task.spawn(function()
+    while true do
+        task.wait(0.2)
+        for _, h in ipairs(gen_hls) do if h.Parent then h.Enabled = _G.SRhub_ESP_Gen end end
+        for _, h in ipairs(item_hls) do if h.Parent then h.Enabled = _G.SRhub_ESP_Item end end
+        
+        if _G.SRhub_Fullbright then
+            Lighting.Brightness = 2; Lighting.ClockTime = 14; Lighting.FogEnd = 100000; Lighting.GlobalShadows = false
+            Lighting.Ambient = Color3.fromRGB(178, 178, 178); Lighting.OutdoorAmbient = Color3.fromRGB(178, 178, 178)
+            for v in pairs(orig_fx) do if v.Parent then if v:IsA("Atmosphere") then v.Density = 0 else v.Enabled = false end end end
+        else
+            for k, val in pairs(orig_light) do Lighting[k] = val end
+            for v, val in pairs(orig_fx) do if v.Parent then if v:IsA("Atmosphere") then v.Density = val else v.Enabled = val end end end
+        end
+        
+        if _G.SRhub_AutoGen then
+            local char = LocalPlayer.Character; local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                local gens = {}; for _, h in ipairs(gen_hls) do if h.Parent and h.Adornee and h.Adornee:IsA("Model") then table.insert(gens, h.Adornee) end end
+                if #gens > 0 then
+                    for _, gen in ipairs(gens) do
+                        local pos = gen:GetPivot().Position; if gen.PrimaryPart then pos = gen.PrimaryPart.Position end
+                        pcall(function() hrp.CFrame = CFrame.new(pos) end); task.wait(0.8)
+                        for _, d in ipairs(gen:GetDescendants()) do
+                            if d:IsA("ProximityPrompt") then pcall(function() d:InputHoldBegin(); task.wait(d.HoldDuration + 0.5); d:InputHoldEnd() end) elseif d:IsA("ClickDetector") then pcall(function() fireclickdetector(d) end) end
+                        end
+                        task.wait(2)
+                    end
+                end
+            end
+        end
+
+        if _G.SRhub_AutoCollect then
+            local char = LocalPlayer.Character; local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                local closest, dist = nil, math.huge
+                for _, h in ipairs(item_hls) do
+                    if h.Parent and h.Adornee then
+                        local p = h.Adornee:GetPivot().Position; local d = (hrp.Position - p).Magnitude
+                        if d < dist then dist = d; closest = h.Adornee end
+                    end
+                end
+                if closest then
+                    local p = closest:GetPivot().Position; pcall(function() hrp.CFrame = CFrame.new(p) end); task.wait(0.8)
+                    for _, d in ipairs(closest:GetDescendants()) do
+                        if d:IsA("ProximityPrompt") then pcall(function() d:InputHoldBegin(); task.wait(d.HoldDuration + 0.5); d:InputHoldEnd() end) elseif d:IsA("ClickDetector") then pcall(function() fireclickdetector(d) end) elseif d:IsA("Tool") then pcall(function() d.Parent = char; hrp.CFrame = hrp.CFrame end) end
+                    end
+                    task.wait(1)
+                end
+            end
+        end
+    end
+end)
