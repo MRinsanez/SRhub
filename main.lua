@@ -306,7 +306,8 @@ end
 local gui = Instance.new("ScreenGui"); gui.Name = "SRhub_Panel"; gui.ResetOnSpawn = false; gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling; gui.DisplayOrder = 999
 gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
-local main = Instance.new("Frame"); main.Size = UDim2.new(0, 340, 0, 720); main.Position = UDim2.new(0.5, -170, 0.5, -360); main.BackgroundColor3 = C.bg; main.BackgroundTransparency = 0.03; main.BorderSizePixel = 0; main.Active = true; main.Draggable = true; main.Parent = gui
+-- Aumentei a altura do painel para 800 para caber tudo
+local main = Instance.new("Frame"); main.Size = UDim2.new(0, 340, 0, 800); main.Position = UDim2.new(0.5, -170, 0.5, -400); main.BackgroundColor3 = C.bg; main.BackgroundTransparency = 0.03; main.BorderSizePixel = 0; main.Active = true; main.Draggable = true; main.Parent = gui
 local mainCorner = Instance.new("UICorner"); mainCorner.CornerRadius = UDim.new(0, 16); mainCorner.Parent = main
 local mainStroke = Instance.new("UIStroke"); mainStroke.Color = C.purple; mainStroke.Thickness = 1.2; mainStroke.Transparency = 0.45; mainStroke.Parent = main
 
@@ -426,7 +427,6 @@ local noclipBtn, set_noclip_visual = create_button(content, "Noclip (Atravessar)
     return SRhub.noclip_enabled
 end)
 
--- SLIDER DE SPEED
 local speedFrame = Instance.new("Frame")
 speedFrame.Size = UDim2.new(1, 0, 0, 50)
 speedFrame.BackgroundColor3 = C.surface
@@ -517,7 +517,4 @@ UserInputService.InputChanged:Connect(function(input)
         local mouseX = input.Position.X
         local startX = sliderBg.AbsolutePosition.X
         local width = sliderBg.AbsoluteSize.X
-        local ratio = math.clamp((mouseX - startX) / width, 0, 1)
-        updateSpeed(16 + (ratio * 84))
-    end
-end)
+        local ratio = math.clamp((
