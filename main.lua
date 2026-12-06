@@ -118,11 +118,10 @@ local function restore_light()
 end
 
 -- ============================================================
--- INTERFACE SRHUB
+-- INTERFACE SRHUB (CORRIGIDA PARA PLAYERGUI)
 -- ============================================================
 local gui = Instance.new("ScreenGui"); gui.Name = "SRhub_Panel"; gui.ResetOnSpawn = false; gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling; gui.DisplayOrder = 999
-local ok = pcall(function() gui.Parent = (gethui and gethui()) or game:GetService("CoreGui") end)
-if not ok or not gui.Parent then gui.Parent = LocalPlayer:WaitForChild("PlayerGui") end
+gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
 local main = Instance.new("Frame"); main.Size = UDim2.new(0, 340, 0, 550); main.Position = UDim2.new(0.5, -170, 0.5, -275); main.BackgroundColor3 = C.bg; main.BackgroundTransparency = 0.03; main.BorderSizePixel = 0; main.Active = true; main.Draggable = true; main.Parent = gui
 local mainCorner = Instance.new("UICorner"); mainCorner.CornerRadius = UDim.new(0, 16); mainCorner.Parent = main
