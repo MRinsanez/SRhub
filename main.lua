@@ -124,8 +124,8 @@ task.spawn(function()
             if is_killer_by_team(p) then
                 is_k = true
             elseif list[p] and max_height > 0 then
-                -- Se for o mais alto do mapa (e a diferença for maior que 10%), é o Killer
-                if list[p] >= (max_height * 0.9) and list[p] > 5 then 
+                -- Se for o mais alto do mapa, é o Killer
+                if list[p] >= max_height and list[p] > 5 then 
                     is_k = true 
                 end
             end
@@ -143,7 +143,7 @@ task.spawn(function()
 end)
 
 -- ============================================================
--- GERADORES E ITENS (FUSÍVEL CORRIGIDO)
+-- GERADORES, ITENS E LUZ
 -- ============================================================
 local function check_gen(v)
     if not v:IsA("Model") then return end
@@ -167,7 +167,6 @@ local function check_gen(v)
 end
 
 local function check_items(v)
-    -- Filtra por Part, MeshPart ou Tool (o item físico) e ignora a caixa principal
     if not (v:IsA("Part") or v:IsA("MeshPart") or v:IsA("Tool")) then return end
     if v:FindFirstAncestor("Server") then return end
     
@@ -175,7 +174,6 @@ local function check_items(v)
     local is_item = n:find("fuse") or n:find("breaker") or n:find("fusivel") or n:find("disjuntor") or n:find("battery") or n:find("bateria")
     if n:find("weapon") or n:find("medkit") or n:find("flashlight") or n:find("lanterna") or n:find("generator") or n:find("gerador") then is_item = false end
     
-    -- Se estiver dentro de uma caixa "FuseBox", é o item real
     if is_item then
         local jaTem = false
         for _, h in ipairs(SRhub.item_highlights) do
@@ -507,4 +505,14 @@ sliderBg.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
         isDragging = true
         local mouseX = input.Position.X
-        local startX = sliderBg.AbsolutePosition
+        local startX = sliderBg.AbsolutePosition.X
+        local width = sliderBg.AbsoluteSize.X
+        local ratio = math.clamp((mouseX - startX) / width, 0, 1)
+        updateSpeed(16 + (ratio * 84))
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if isDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local mouseX = input.Position.X
+        local startX
