@@ -49,7 +49,7 @@ local function is_killer_by_team(plr)
     return (t:find("killer") or t:find("katil") or t:find("assassino")) and true or false
 end
 
--- ESP PLAYER (Loop independente e seguro)
+-- ESP PLAYER
 local function apply_esp(plr)
     if plr == LocalPlayer then return end
     local function attach(char)
@@ -86,14 +86,10 @@ task.spawn(function()
                     local h = char_height(p.Character); if h then table.insert(heights, h); list[p] = h end
                 end
             end
-            
-            -- Calcula a altura máxima para achar o Killer
             local max_height = 0; for _, h in pairs(list) do if h > max_height then max_height = h end end
-            
             for p, d in pairs(player_data) do
                 local is_k = false
                 if is_killer_by_team(p) then is_k = true elseif list[p] and max_height > 0 then if list[p] >= max_height and list[p] > 5 then is_k = true end end
-                
                 if d.killer ~= is_k then
                     d.killer = is_k
                     local c = is_k and C.red or C.green
@@ -334,6 +330,13 @@ UserInputService.InputEnded:Connect(function(input)
 end)
 
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
-    if gameProcessed then return end
-    if input.KeyCode == Enum.KeyCode.End then gui.Enabled = not gui.Enabled end
+    if input.KeyCode == Enum.KeyCode.End then 
+        gui.Enabled = not gui.Enabled 
+    elseif input.KeyCode == Enum.KeyCode.Delete then
+        gui:Destroy()
+        ESP_Player = false; ESP_Gen = false; ESP_Item = false
+        Fullbright = false; AutoGen = false; AutoCollect = false
+        SpeedEnabled = false
+        for k, val in pairs(orig_light) do Lighting[k] = val end
+    end
 end)
