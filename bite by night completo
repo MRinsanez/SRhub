@@ -14,12 +14,12 @@ local C = {
 
 local ESP_Player = false; local ESP_Gen = false; local ESP_Item = false
 local Fullbright = false; local AutoGen = false; local AutoCollect = false
-local SpeedEnabled = false; local SpeedMult = 0.15
+local SpeedEnabled = false; local SpeedMult = 0.12
 
 local gen_hls, item_hls, player_data = {}, {}, {}
 local orig_light = { Brightness = Lighting.Brightness, ClockTime = Lighting.ClockTime, FogEnd = Lighting.FogEnd, GlobalShadows = Lighting.GlobalShadows, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
 
--- Lógica do Speed
+-- SPEED
 RunService.RenderStepped:Connect(function()
     if not SpeedEnabled then return end
     local char = LocalPlayer.Character
@@ -31,12 +31,25 @@ RunService.RenderStepped:Connect(function()
     end
 end)
 
--- ESP Jogadores
-local function is_killer(plr)
-    local t = plr.Team and plr.Team.Name:lower() or ""
-    return (t:find("killer") or t:find("katil")) and true or false
+-- LÓGICA DO KILLER (Altura)
+local function char_height(char)
+    local minY, maxY
+    for _, p in ipairs(char:GetChildren()) do
+        if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
+            local top = p.Position.Y + p.Size.Y / 2; local bot = p.Position.Y - p.Size.Y / 2
+            if not maxY or top > maxY then maxY = top end; if not minY or bot < minY then minY = bot end
+        end
+    end
+    if not maxY then return nil end
+    return maxY - minY
 end
 
+local function is_killer_by_team(plr)
+    local t = plr.Team and plr.Team.Name:lower() or ""
+    return (t:find("killer") or t:find("katil") or t:find("assassino")) and true or false
+end
+
+-- ESP PLAYER (Loop independente e seguro)
 local function apply_esp(plr)
     if plr == LocalPlayer then return end
     local function attach(char)
@@ -45,7 +58,7 @@ local function apply_esp(plr)
         local bGui = Instance.new("BillboardGui"); bGui.Name = "SRhub_HealthGui"; bGui.Adornee = char:WaitForChild("Head", 5) or char; bGui.Size = UDim2.new(0, 50, 0, 10); bGui.StudsOffset = Vector3.new(0, 2.2, 0); bGui.AlwaysOnTop = true; bGui.MaxDistance = 2000; bGui.Parent = char
         local bg = Instance.new("Frame"); bg.Size = UDim2.new(1, 0, 1, 0); bg.BackgroundColor3 = Color3.fromRGB(30, 30, 30); bg.BorderSizePixel = 0; bg.Parent = bGui; Instance.new("UICorner", bg).CornerRadius = UDim.new(0, 4)
         local fill = Instance.new("Frame"); fill.Size = UDim2.new(1, 0, 1, 0); fill.BackgroundColor3 = C.green; fill.BorderSizePixel = 0; fill.Parent = bg; Instance.new("UICorner", fill).CornerRadius = UDim.new(0, 4)
-        player_data[plr] = { h = h, bGui = bGui, fill = fill, killer = is_killer(plr) }
+        player_data[plr] = { h = h, bGui = bGui, fill = fill, killer = is_killer_by_team(plr) }
         local c = player_data[plr].killer and C.red or C.green
         h.FillColor = c; h.OutlineColor = c; h.Enabled = ESP_Player; bGui.Enabled = ESP_Player
     end
@@ -60,21 +73,43 @@ task.spawn(function()
     while true do
         task.wait(0.1)
         if ESP_Player then
+            local heights, list = {}, {}
             for p, d in pairs(player_data) do
                 if p.Character and d.fill then
+                    d.h.Enabled = true; d.bGui.Enabled = true
                     local hum = p.Character:FindFirstChildOfClass("Humanoid")
                     if hum then
                         local ratio = math.clamp(hum.Health / hum.MaxHealth, 0, 1)
                         d.fill.Size = UDim2.new(ratio, 0, 1, 0)
                         if ratio > 0.5 then d.fill.BackgroundColor3 = C.green elseif ratio > 0.25 then d.fill.BackgroundColor3 = Color3.fromRGB(255, 200, 50) else d.fill.BackgroundColor3 = C.red end
                     end
+                    local h = char_height(p.Character); if h then table.insert(heights, h); list[p] = h end
                 end
+            end
+            
+            -- Calcula a altura máxima para achar o Killer
+            local max_height = 0; for _, h in pairs(list) do if h > max_height then max_height = h end end
+            
+            for p, d in pairs(player_data) do
+                local is_k = false
+                if is_killer_by_team(p) then is_k = true elseif list[p] and max_height > 0 then if list[p] >= max_height and list[p] > 5 then is_k = true end end
+                
+                if d.killer ~= is_k then
+                    d.killer = is_k
+                    local c = is_k and C.red or C.green
+                    if d.h then d.h.FillColor = c; d.h.OutlineColor = c end
+                end
+            end
+        else
+            for p, d in pairs(player_data) do
+                if d.h then d.h.Enabled = false end
+                if d.bGui then d.bGui.Enabled = false end
             end
         end
     end
 end)
 
--- Geradores e Itens
+-- GERADORES E ITENS
 local function check_gen(v)
     if not v:IsA("Model") then return end
     if v:FindFirstAncestor("Server") then return end
@@ -161,7 +196,6 @@ end)
 
 -- INTERFACE
 local gui = Instance.new("ScreenGui"); gui.Name = "SRhub_Panel"; gui.ResetOnSpawn = false; gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling; gui.DisplayOrder = 999; gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
-
 local main = Instance.new("Frame"); main.Size = UDim2.new(0, 340, 0, 500); main.Position = UDim2.new(0.5, -170, 0.5, -250); main.BackgroundColor3 = C.bg; main.BackgroundTransparency = 0.03; main.BorderSizePixel = 0; main.Active = true; main.Draggable = true; main.Parent = gui
 local mainCorner = Instance.new("UICorner"); mainCorner.CornerRadius = UDim.new(0, 16); mainCorner.Parent = main
 local mainStroke = Instance.new("UIStroke"); mainStroke.Color = C.purple; mainStroke.Thickness = 1.2; mainStroke.Transparency = 0.45; mainStroke.Parent = main
@@ -244,51 +278,24 @@ local function create_button(parent, label_text, accent_color, on_toggle)
     return btn, set_visual_state
 end
 
-local espBtn = create_button(contentMain, "Player ESP (Killer)", C.purple_hi, function()
-    ESP_Player = not ESP_Player
-    return ESP_Player
-end)
-
-local genBtn = create_button(contentMain, "Generator ESP", Color3.fromRGB(255, 255, 0), function()
-    ESP_Gen = not ESP_Gen
-    return ESP_Gen
-end)
-
-local itemBtn = create_button(contentMain, "Items ESP", C.cyan, function()
-    ESP_Item = not ESP_Item
-    return ESP_Item
-end)
-
-local lightBtn = create_button(contentMain, "Fullbright", C.white, function()
-    Fullbright = not Fullbright
-    return Fullbright
-end)
-
-local wireBtn = create_button(contentMain, "Auto Gen [Touch]", C.green, function()
-    AutoGen = not AutoGen
-    return AutoGen
-end)
-
-local collectBtn = create_button(contentMain, "Auto Coletar Itens", C.cyan, function()
-    AutoCollect = not AutoCollect
-    return AutoCollect
-end)
-
-local speedBtn = create_button(contentExtras, "Speed (Stealth)", C.green, function()
-    SpeedEnabled = not SpeedEnabled
-    return SpeedEnabled
-end)
+local espBtn = create_button(contentMain, "Player ESP (Killer)", C.purple_hi, function() ESP_Player = not ESP_Player; return ESP_Player end)
+local genBtn = create_button(contentMain, "Generator ESP", Color3.fromRGB(255, 255, 0), function() ESP_Gen = not ESP_Gen; return ESP_Gen end)
+local itemBtn = create_button(contentMain, "Items ESP", C.cyan, function() ESP_Item = not ESP_Item; return ESP_Item end)
+local lightBtn = create_button(contentMain, "Fullbright", C.white, function() Fullbright = not Fullbright; return Fullbright end)
+local wireBtn = create_button(contentMain, "Auto Gen [Touch]", C.green, function() AutoGen = not AutoGen; return AutoGen end)
+local collectBtn = create_button(contentMain, "Auto Coletar Itens", C.cyan, function() AutoCollect = not AutoCollect; return AutoCollect end)
+local speedBtn = create_button(contentExtras, "Speed (Stealth)", C.green, function() SpeedEnabled = not SpeedEnabled; return SpeedEnabled end)
 
 local speedFrame = Instance.new("Frame"); speedFrame.Size = UDim2.new(1, 0, 0, 50); speedFrame.BackgroundColor3 = C.surface; speedFrame.BackgroundTransparency = 0.1; speedFrame.BorderSizePixel = 0; speedFrame.ZIndex = 3; speedFrame.Parent = contentExtras
 Instance.new("UICorner", speedFrame).CornerRadius = UDim.new(0, 12)
-local speedLabel = Instance.new("TextLabel"); speedLabel.Size = UDim2.new(1, -100, 1, 0); speedLabel.Position = UDim2.new(0, 18, 0, 0); speedLabel.BackgroundTransparency = 1; speedLabel.Text = "Velocidade (0.1 - 1.0):"; speedLabel.TextColor3 = C.text; speedLabel.Font = Enum.Font.GothamBold; speedLabel.TextSize = 14; speedLabel.TextXAlignment = Enum.TextXAlignment.Left; speedLabel.ZIndex = 4; speedLabel.Parent = speedFrame
-local speedValLabel = Instance.new("TextLabel"); speedValLabel.Size = UDim2.new(0, 40, 1, 0); speedValLabel.Position = UDim2.new(1, -50, 0, 0); speedValLabel.BackgroundTransparency = 1; speedValLabel.Text = "0.15"; speedValLabel.TextColor3 = C.green; speedValLabel.Font = Enum.Font.GothamBold; speedValLabel.TextSize = 14; speedValLabel.TextXAlignment = Enum.TextXAlignment.Right; speedValLabel.ZIndex = 4; speedValLabel.Parent = speedFrame
+local speedLabel = Instance.new("TextLabel"); speedLabel.Size = UDim2.new(1, -100, 1, 0); speedLabel.Position = UDim2.new(0, 18, 0, 0); speedLabel.BackgroundTransparency = 1; speedLabel.Text = "Velocidade:"; speedLabel.TextColor3 = C.text; speedLabel.Font = Enum.Font.GothamBold; speedLabel.TextSize = 14; speedLabel.TextXAlignment = Enum.TextXAlignment.Left; speedLabel.ZIndex = 4; speedLabel.Parent = speedFrame
+local speedValLabel = Instance.new("TextLabel"); speedValLabel.Size = UDim2.new(0, 40, 1, 0); speedValLabel.Position = UDim2.new(1, -50, 0, 0); speedValLabel.BackgroundTransparency = 1; speedValLabel.Text = "0.12"; speedValLabel.TextColor3 = C.green; speedValLabel.Font = Enum.Font.GothamBold; speedValLabel.TextSize = 14; speedValLabel.TextXAlignment = Enum.TextXAlignment.Right; speedValLabel.ZIndex = 4; speedValLabel.Parent = speedFrame
 
 local sliderBg = Instance.new("Frame"); sliderBg.Size = UDim2.new(1, -36, 0, 6); sliderBg.Position = UDim2.new(0, 18, 1, -12); sliderBg.BackgroundColor3 = C.surface2; sliderBg.BorderSizePixel = 0; sliderBg.ZIndex = 4; sliderBg.Parent = speedFrame
 Instance.new("UICorner", sliderBg).CornerRadius = UDim.new(1, 0)
-local sliderFill = Instance.new("Frame"); sliderFill.Size = UDim2.new(0.15, 0, 1, 0); sliderFill.BackgroundColor3 = C.purple_hi; sliderFill.BorderSizePixel = 0; sliderFill.ZIndex = 4; sliderFill.Parent = sliderBg
+local sliderFill = Instance.new("Frame"); sliderFill.Size = UDim2.new(0.12, 0, 1, 0); sliderFill.BackgroundColor3 = C.purple_hi; sliderFill.BorderSizePixel = 0; sliderFill.ZIndex = 4; sliderFill.Parent = sliderBg
 Instance.new("UICorner", sliderFill).CornerRadius = UDim.new(1, 0)
-local sliderDot = Instance.new("Frame"); sliderDot.Size = UDim2.new(0, 14, 0, 14); sliderDot.Position = UDim2.new(0.15, -7, 0.5, -7); sliderDot.BackgroundColor3 = C.white; sliderDot.BorderSizePixel = 0; sliderDot.ZIndex = 5; sliderDot.Parent = sliderBg
+local sliderDot = Instance.new("Frame"); sliderDot.Size = UDim2.new(0, 14, 0, 14); sliderDot.Position = UDim2.new(0.12, -7, 0.5, -7); sliderDot.BackgroundColor3 = C.white; sliderDot.BorderSizePixel = 0; sliderDot.ZIndex = 5; sliderDot.Parent = sliderBg
 Instance.new("UICorner", sliderDot).CornerRadius = UDim.new(1, 0)
 
 local isDragging = false
