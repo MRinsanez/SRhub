@@ -17,7 +17,6 @@ SRhub.esp_enabled = false; SRhub.gen_enabled = false; SRhub.light_enabled = fals
 SRhub.items_enabled = false; SRhub.collect_enabled = false; SRhub.noclip_enabled = false
 SRhub.is_visible = true; SRhub.player_data = {}; SRhub.gen_highlights = {}; SRhub.item_highlights = {}; SRhub._esp_conn = nil
 
--- Lógica de luz...
 local orig_light = { Brightness = Lighting.Brightness, ClockTime = Lighting.ClockTime, FogEnd = Lighting.FogEnd, GlobalShadows = Lighting.GlobalShadows, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
 local orig_fx = {}
 for _, v in ipairs(Lighting:GetChildren()) do
@@ -184,7 +183,7 @@ end
 
 local gui = Instance.new("ScreenGui"); gui.Name = "SRhub_Panel"; gui.ResetOnSpawn = false; gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling; gui.DisplayOrder = 999; gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
-local main = Instance.new("Frame"); main.Size = UDim2.new(0, 340, 0, 450); main.Position = UDim2.new(0.5, -170, 0.5, -225); main.BackgroundColor3 = C.bg; main.BackgroundTransparency = 0.03; main.BorderSizePixel = 0; main.Active = true; main.Draggable = true; main.Parent = gui
+local main = Instance.new("Frame"); main.Size = UDim2.new(0, 340, 0, 500); main.Position = UDim2.new(0.5, -170, 0.5, -250); main.BackgroundColor3 = C.bg; main.BackgroundTransparency = 0.03; main.BorderSizePixel = 0; main.Active = true; main.Draggable = true; main.Parent = gui
 local mainCorner = Instance.new("UICorner"); mainCorner.CornerRadius = UDim.new(0, 16); mainCorner.Parent = main
 local mainStroke = Instance.new("UIStroke"); mainStroke.Color = C.purple; mainStroke.Thickness = 1.2; mainStroke.Transparency = 0.45; mainStroke.Parent = main
 
@@ -211,10 +210,10 @@ closeBtn.MouseButton1Click:Connect(function() SRhub.is_visible = false; gui.Enab
 local tabFrame = Instance.new("Frame"); tabFrame.Size = UDim2.new(1, -28, 0, 30); tabFrame.Position = UDim2.new(0, 14, 0, 92); tabFrame.BackgroundTransparency = 1; tabFrame.Parent = main
 local tabLayout = Instance.new("UIListLayout"); tabLayout.FillDirection = Enum.FillDirection.Horizontal; tabLayout.Padding = UDim.new(0, 10); tabLayout.Parent = tabFrame
 
-local contentMain = Instance.new("Frame"); contentMain.Size = UDim2.new(1, -28, 1, -140); contentMain.Position = UDim2.new(0, 14, 0, 130); contentMain.BackgroundTransparency = 1; contentMain.Parent = main
+local contentMain = Instance.new("Frame"); contentMain.Name = "ContentFrame"; contentMain.Size = UDim2.new(1, -28, 1, -140); contentMain.Position = UDim2.new(0, 14, 0, 130); contentMain.BackgroundTransparency = 1; contentMain.Parent = main
 local layoutMain = Instance.new("UIListLayout"); layoutMain.Padding = UDim.new(0, 10); layoutMain.SortOrder = Enum.SortOrder.LayoutOrder; layoutMain.Parent = contentMain
 
-local contentExtras = Instance.new("Frame"); contentExtras.Size = UDim2.new(1, -28, 1, -140); contentExtras.Position = UDim2.new(0, 14, 0, 130); contentExtras.BackgroundTransparency = 1; contentExtras.Visible = false; contentExtras.Parent = main
+local contentExtras = Instance.new("Frame"); contentExtras.Name = "ContentFrame"; contentExtras.Size = UDim2.new(1, -28, 1, -140); contentExtras.Position = UDim2.new(0, 14, 0, 130); contentExtras.BackgroundTransparency = 1; contentExtras.Visible = false; contentExtras.Parent = main
 local layoutExtras = Instance.new("UIListLayout"); layoutExtras.Padding = UDim.new(0, 10); layoutExtras.SortOrder = Enum.SortOrder.LayoutOrder; layoutExtras.Parent = contentExtras
 
 local function createTabBtn(name, content)
@@ -302,7 +301,6 @@ local collectBtn, set_collect_visual = create_button(contentMain, "Auto Coletar 
     if SRhub.collect_enabled then start_auto_collect() end; return SRhub.collect_enabled
 end)
 
--- EXTRAS
 local speedLabel = Instance.new("TextLabel"); speedLabel.Size = UDim2.new(1, 0, 0, 20); speedLabel.BackgroundTransparency = 1; speedLabel.Text = "Velocidade:"; speedLabel.TextColor3 = C.text; speedLabel.Font = Enum.Font.GothamBold; speedLabel.TextSize = 14; speedLabel.TextXAlignment = Enum.TextXAlignment.Left; speedLabel.Parent = contentExtras
 local speedFrame = Instance.new("Frame"); speedFrame.Size = UDim2.new(1, 0, 0, 40); speedFrame.BackgroundTransparency = 1; speedFrame.Parent = contentExtras
 local speedLayout = Instance.new("UIListLayout"); speedLayout.FillDirection = Enum.FillDirection.Horizontal; speedLayout.Padding = UDim.new(0, 8); speedLayout.Parent = speedFrame
