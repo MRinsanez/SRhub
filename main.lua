@@ -1,6 +1,4 @@
--- language: Lua, file: main.lua, target: Roblox (Bite By Night)
--- SRhub | Painel com Abas (Principal / Extras)
-
+-- language: Lua, file: ui.lua
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
@@ -19,6 +17,7 @@ SRhub.esp_enabled = false; SRhub.gen_enabled = false; SRhub.light_enabled = fals
 SRhub.items_enabled = false; SRhub.collect_enabled = false; SRhub.noclip_enabled = false
 SRhub.is_visible = true; SRhub.player_data = {}; SRhub.gen_highlights = {}; SRhub.item_highlights = {}; SRhub._esp_conn = nil
 
+-- Lógica de luz...
 local orig_light = { Brightness = Lighting.Brightness, ClockTime = Lighting.ClockTime, FogEnd = Lighting.FogEnd, GlobalShadows = Lighting.GlobalShadows, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
 local orig_fx = {}
 for _, v in ipairs(Lighting:GetChildren()) do
@@ -26,9 +25,6 @@ for _, v in ipairs(Lighting:GetChildren()) do
     elseif v:IsA("BlurEffect") or v:IsA("ColorCorrectionEffect") or v:IsA("BloomEffect") or v:IsA("SunRaysEffect") then orig_fx[v] = v.Enabled end
 end
 
--- ============================================================
--- LÓGICA DO ESP
--- ============================================================
 local function char_height(char)
     local minY, maxY
     for _, p in ipairs(char:GetChildren()) do
@@ -51,12 +47,10 @@ local function apply_esp(plr)
     local function attach(char)
         local old = char:FindFirstChild("SRhub_ESP"); if old then old:Destroy() end
         local oldGui = char:FindFirstChild("SRhub_HealthGui"); if oldGui then oldGui:Destroy() end
-        
         local h = Instance.new("Highlight"); h.Name = "SRhub_ESP"; h.Adornee = char; h.FillTransparency = 0.4; h.OutlineTransparency = 0.1; h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop; h.Parent = char
         local bGui = Instance.new("BillboardGui"); bGui.Name = "SRhub_HealthGui"; bGui.Adornee = char:WaitForChild("Head", 5) or char; bGui.Size = UDim2.new(0, 50, 0, 10); bGui.StudsOffset = Vector3.new(0, 2.2, 0); bGui.AlwaysOnTop = true; bGui.MaxDistance = 2000; bGui.Parent = char
         local bgFrame = Instance.new("Frame"); bgFrame.Size = UDim2.new(1, 0, 1, 0); bgFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30); bgFrame.BackgroundTransparency = 0.3; bgFrame.BorderSizePixel = 0; bgFrame.Parent = bGui; Instance.new("UICorner", bgFrame).CornerRadius = UDim.new(0, 4)
         local barFill = Instance.new("Frame"); barFill.Size = UDim2.new(1, 0, 1, 0); barFill.BackgroundColor3 = C.green; barFill.BorderSizePixel = 0; barFill.Parent = bgFrame; Instance.new("UICorner", barFill).CornerRadius = UDim.new(0, 4)
-        
         SRhub.player_data[plr] = { h = h, bGui = bGui, barFill = barFill, killer = is_killer_by_team(plr) }
         local c = SRhub.player_data[plr].killer and C.red or C.green
         h.FillColor = c; h.OutlineColor = c; h.Enabled = SRhub.esp_enabled; bGui.Enabled = SRhub.esp_enabled
@@ -95,9 +89,6 @@ task.spawn(function()
     end
 end)
 
--- ============================================================
--- GERADORES, ITENS E LUZ
--- ============================================================
 local function check_gen(v)
     if not v:IsA("Model") then return end
     if v:FindFirstAncestor("Server") then return end
@@ -191,12 +182,8 @@ local function start_auto_collect()
     end)
 end
 
--- ============================================================
--- INTERFACE SRHUB COM ABAS
--- ============================================================
 local gui = Instance.new("ScreenGui"); gui.Name = "SRhub_Panel"; gui.ResetOnSpawn = false; gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling; gui.DisplayOrder = 999; gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
--- Tamanho do painel compacto
 local main = Instance.new("Frame"); main.Size = UDim2.new(0, 340, 0, 450); main.Position = UDim2.new(0.5, -170, 0.5, -225); main.BackgroundColor3 = C.bg; main.BackgroundTransparency = 0.03; main.BorderSizePixel = 0; main.Active = true; main.Draggable = true; main.Parent = gui
 local mainCorner = Instance.new("UICorner"); mainCorner.CornerRadius = UDim.new(0, 16); mainCorner.Parent = main
 local mainStroke = Instance.new("UIStroke"); mainStroke.Color = C.purple; mainStroke.Thickness = 1.2; mainStroke.Transparency = 0.45; mainStroke.Parent = main
@@ -221,7 +208,6 @@ closeBtn.MouseEnter:Connect(function() TweenService:Create(closeBtn, TweenInfo.n
 closeBtn.MouseLeave:Connect(function() TweenService:Create(closeBtn, TweenInfo.new(0.2), { BackgroundColor3 = C.surface2, BackgroundTransparency = 0.4, TextColor3 = C.text_dim }):Play() end)
 closeBtn.MouseButton1Click:Connect(function() SRhub.is_visible = false; gui.Enabled = false end)
 
--- SISTEMA DE ABAS
 local tabFrame = Instance.new("Frame"); tabFrame.Size = UDim2.new(1, -28, 0, 30); tabFrame.Position = UDim2.new(0, 14, 0, 92); tabFrame.BackgroundTransparency = 1; tabFrame.Parent = main
 local tabLayout = Instance.new("UIListLayout"); tabLayout.FillDirection = Enum.FillDirection.Horizontal; tabLayout.Padding = UDim.new(0, 10); tabLayout.Parent = tabFrame
 
@@ -251,9 +237,6 @@ local btnMain = createTabBtn("Principal", contentMain)
 local btnExtras = createTabBtn("Extras", contentExtras)
 btnMain.BackgroundColor3 = C.surface
 
--- ============================================================
--- FUNÇÃO DE BOTÃO
--- ============================================================
 local function create_button(parent, label_text, accent_color, on_toggle)
     local btn = Instance.new("TextButton"); btn.Size = UDim2.new(1, 0, 0, 50); btn.BackgroundColor3 = C.surface; btn.BackgroundTransparency = 0.1; btn.Text = ""; btn.AutoButtonColor = false; btn.BorderSizePixel = 0; btn.ZIndex = 3; btn.Parent = parent
     local corner = Instance.new("UICorner"); corner.CornerRadius = UDim.new(0, 12); corner.Parent = btn
@@ -283,9 +266,6 @@ local function create_button(parent, label_text, accent_color, on_toggle)
     return btn, set_visual_state
 end
 
--- ============================================================
--- BOTÕES DA ABA PRINCIPAL
--- ============================================================
 local espBtn, set_esp_visual = create_button(contentMain, "Player ESP (Killer)", C.purple_hi, function()
     SRhub.esp_enabled = not SRhub.esp_enabled
     if SRhub.esp_enabled then
@@ -322,9 +302,7 @@ local collectBtn, set_collect_visual = create_button(contentMain, "Auto Coletar 
     if SRhub.collect_enabled then start_auto_collect() end; return SRhub.collect_enabled
 end)
 
--- ============================================================
--- BOTÕES DA ABA EXTRAS (Speed e Noclip)
--- ============================================================
+-- EXTRAS
 local speedLabel = Instance.new("TextLabel"); speedLabel.Size = UDim2.new(1, 0, 0, 20); speedLabel.BackgroundTransparency = 1; speedLabel.Text = "Velocidade:"; speedLabel.TextColor3 = C.text; speedLabel.Font = Enum.Font.GothamBold; speedLabel.TextSize = 14; speedLabel.TextXAlignment = Enum.TextXAlignment.Left; speedLabel.Parent = contentExtras
 local speedFrame = Instance.new("Frame"); speedFrame.Size = UDim2.new(1, 0, 0, 40); speedFrame.BackgroundTransparency = 1; speedFrame.Parent = contentExtras
 local speedLayout = Instance.new("UIListLayout"); speedLayout.FillDirection = Enum.FillDirection.Horizontal; speedLayout.Padding = UDim.new(0, 8); speedLayout.Parent = speedFrame
@@ -358,9 +336,6 @@ local noclipBtn, set_noclip_visual = create_button(contentExtras, "Noclip (Atrav
     return SRhub.noclip_enabled
 end)
 
--- ============================================================
--- ATALHOS
--- ============================================================
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
     if gameProcessed then return end
     if input.KeyCode == Enum.KeyCode.End then SRhub.is_visible = not SRhub.is_visible; gui.Enabled = SRhub.is_visible
@@ -368,4 +343,10 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
         SRhub.esp_enabled = false; SRhub.gen_enabled = false; SRhub.light_enabled = false; SRhub.wire_enabled = false; SRhub.items_enabled = false; SRhub.collect_enabled = false; SRhub.noclip_enabled = false
         for _, d in pairs(SRhub.player_data) do if d.h then d.h:Destroy() end; if d.bGui then d.bGui:Destroy() end end
         for _, h in ipairs(SRhub.gen_highlights) do if h then h:Destroy() end end
-        for _, h in ipairs(SRhub.item_highlights) do if h then
+        for _, h in ipairs(SRhub.item_highlights) do if h then h:Destroy() end end
+        restore_light(); if SRhub._esp_conn then SRhub._esp_conn:Disconnect(); SRhub._esp_conn = nil end
+        gui:Destroy(); print("[SRhub] PÂNICO ATIVADO.")
+    end
+end)
+
+print("[SRhub] UI carregada com sucesso.")
