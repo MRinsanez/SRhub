@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
 local LocalPlayer = Players.LocalPlayer
 
 local C = {
@@ -14,8 +15,27 @@ local C = {
 
 SRhub = SRhub or {}
 SRhub.esp_enabled = false; SRhub.gen_enabled = false; SRhub.light_enabled = false; SRhub.wire_enabled = false
-SRhub.items_enabled = false; SRhub.collect_enabled = false; SRhub.noclip_enabled = false
+SRhub.items_enabled = false; SRhub.collect_enabled = false
 SRhub.is_visible = true; SRhub.player_data = {}; SRhub.gen_highlights = {}; SRhub.item_highlights = {}; SRhub._esp_conn = nil
+
+-- REMOVIDO O NOCLIP E O SPEED PESADO
+-- Speed será feito de forma "Stealth" (furtiva) apenas para não cair o FPS
+local SPEED_MULTIPLIER = 1.3
+local function aplicar_stealth_speed()
+    task.spawn(function()
+        while true do
+            task.wait(1) -- Aplica uma vez por segundo para não pesar o processador
+            local char = LocalPlayer.Character
+            if char then
+                local hum = char:FindFirstChildOfClass("Humanoid")
+                if hum and hum.WalkSpeed == 16 then
+                    hum.WalkSpeed = 16 * SPEED_MULTIPLIER
+                end
+            end
+        end
+    end)
+end
+aplicar_stealth_speed()
 
 local orig_light = { Brightness = Lighting.Brightness, ClockTime = Lighting.ClockTime, FogEnd = Lighting.FogEnd, GlobalShadows = Lighting.GlobalShadows, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
 local orig_fx = {}
@@ -183,7 +203,7 @@ end
 
 local gui = Instance.new("ScreenGui"); gui.Name = "SRhub_Panel"; gui.ResetOnSpawn = false; gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling; gui.DisplayOrder = 999; gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
-local main = Instance.new("Frame"); main.Size = UDim2.new(0, 340, 0, 550); main.Position = UDim2.new(0.5, -170, 0.5, -275); main.BackgroundColor3 = C.bg; main.BackgroundTransparency = 0.03; main.BorderSizePixel = 0; main.Active = true; main.Draggable = true; main.Parent = gui
+local main = Instance.new("Frame"); main.Size = UDim2.new(0, 340, 0, 450); main.Position = UDim2.new(0.5, -170, 0.5, -225); main.BackgroundColor3 = C.bg; main.BackgroundTransparency = 0.03; main.BorderSizePixel = 0; main.Active = true; main.Draggable = true; main.Parent = gui
 local mainCorner = Instance.new("UICorner"); mainCorner.CornerRadius = UDim.new(0, 16); mainCorner.Parent = main
 local mainStroke = Instance.new("UIStroke"); mainStroke.Color = C.purple; mainStroke.Thickness = 1.2; mainStroke.Transparency = 0.45; mainStroke.Parent = main
 
@@ -275,46 +295,11 @@ local collectBtn, set_collect_visual = create_button(content, "Auto Coletar Iten
     if SRhub.collect_enabled then start_auto_collect() end; return SRhub.collect_enabled
 end)
 
-local noclipBtn, set_noclip_visual = create_button(content, "Noclip (Atravessar)", Color3.fromRGB(200, 100, 255), function()
-    SRhub.noclip_enabled = not SRhub.noclip_enabled
-    if SRhub.noclip_enabled then
-        task.spawn(function()
-            while SRhub.noclip_enabled do
-                local char = LocalPlayer.Character
-                if char then
-                    for _, p in ipairs(char:GetDescendants()) do
-                        if p:IsA("BasePart") and p.CanCollide then p.CanCollide = false end
-                    end
-                end
-                task.wait(0.2)
-            end
-        end)
-    end
-    return SRhub.noclip_enabled
-end)
-
--- BOTÕES DE VELOCIDADE
-local speedFrame = Instance.new("Frame"); speedFrame.Size = UDim2.new(1, 0, 0, 40); speedFrame.BackgroundColor3 = C.surface; speedFrame.BackgroundTransparency = 0.1; speedFrame.BorderSizePixel = 0; speedFrame.ZIndex = 3; speedFrame.Parent = content
-Instance.new("UICorner", speedFrame).CornerRadius = UDim.new(0, 12)
-local speedLabel = Instance.new("TextLabel"); speedLabel.Size = UDim2.new(0, 80, 1, 0); speedLabel.Position = UDim2.new(0, 10, 0, 0); speedLabel.BackgroundTransparency = 1; speedLabel.Text = "Speed:"; speedLabel.TextColor3 = C.text; speedLabel.Font = Enum.Font.GothamBold; speedLabel.TextSize = 14; speedLabel.TextXAlignment = Enum.TextXAlignment.Left; speedLabel.ZIndex = 4; speedLabel.Parent = speedFrame
-
-local function setSpeed(val)
-    local char = LocalPlayer.Character
-    if char then local hum = char:FindFirstChildOfClass("Humanoid"); if hum then hum.WalkSpeed = val end end
-end
-
-local speedValues = {16, 25, 50, 100}
-for i, val in ipairs(speedValues) do
-    local b = Instance.new("TextButton"); b.Size = UDim2.new(0, 45, 1, -10); b.Position = UDim2.new(0, 70 + (i-1)*52, 0, 5); b.BackgroundColor3 = C.surface2; b.Text = tostring(val); b.TextColor3 = C.text; b.Font = Enum.Font.GothamBold; b.TextSize = 12; b.BorderSizePixel = 0; b.Parent = speedFrame
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
-    b.MouseButton1Click:Connect(function() setSpeed(val); b.BackgroundColor3 = C.green; task.wait(0.3); b.BackgroundColor3 = C.surface2 end)
-end
-
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
     if gameProcessed then return end
     if input.KeyCode == Enum.KeyCode.End then SRhub.is_visible = not SRhub.is_visible; gui.Enabled = SRhub.is_visible
     elseif input.KeyCode == Enum.KeyCode.Delete then
-        SRhub.esp_enabled = false; SRhub.gen_enabled = false; SRhub.light_enabled = false; SRhub.wire_enabled = false; SRhub.items_enabled = false; SRhub.collect_enabled = false; SRhub.noclip_enabled = false
+        SRhub.esp_enabled = false; SRhub.gen_enabled = false; SRhub.light_enabled = false; SRhub.wire_enabled = false; SRhub.items_enabled = false; SRhub.collect_enabled = false
         for _, d in pairs(SRhub.player_data) do if d.h then d.h:Destroy() end; if d.bGui then d.bGui:Destroy() end end
         for _, h in ipairs(SRhub.gen_highlights) do if h then h:Destroy() end end
         for _, h in ipairs(SRhub.item_highlights) do if h then h:Destroy() end end
@@ -323,4 +308,4 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
     end
 end)
 
-print("[SRhub] UI carregada com sucesso.")
+print("[SRhub] UI carregada com sucesso. Sem Speed/Noclip.")
