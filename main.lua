@@ -426,6 +426,7 @@ local noclipBtn, set_noclip_visual = create_button(content, "Noclip (Atravessar)
     return SRhub.noclip_enabled
 end)
 
+-- SLIDER DE SPEED
 local speedFrame = Instance.new("Frame")
 speedFrame.Size = UDim2.new(1, 0, 0, 50)
 speedFrame.BackgroundColor3 = C.surface
@@ -520,5 +521,3 @@ UserInputService.InputChanged:Connect(function(input)
         updateSpeed(16 + (ratio * 84))
     end
 end)
-
-UserInputService.InputEnded
